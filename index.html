@@ -18,10 +18,9 @@
     :root {
       --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --font-display: 'Playfair Display', Georgia, serif;
-      --radius-lg: 28px;
+      --radius-lg: 24px;
       --radius-md: 18px;
       --radius-sm: 12px;
-      --frame-max: 480px;
       --gutter: 16px;
       --ease: cubic-bezier(.22, 1, .36, 1);
       --bg-dim: .45;
@@ -115,34 +114,17 @@
       filter: blur(40px) saturate(1.25);
     }
 
+    /* True full-screen fit on mobile, tablet, and laptop */
     .app-frame {
       position: relative;
       width: 100%;
-      max-width: var(--frame-max);
       min-height: 100vh;
       min-height: 100dvh;
       margin: 0 auto;
       overflow-x: hidden;
       overflow-y: auto;
       isolation: isolate;
-      container-type: inline-size;
-      container-name: frame;
       background: radial-gradient(circle at 50% 32%, var(--bg-center) 0%, var(--bg-mid) 55%, var(--bg-edge) 100%);
-    }
-    @media (min-width: 520px) {
-      .app-frame {
-        max-width: min(540px, 92vw);
-        min-height: min(92dvh, 880px);
-        margin: clamp(12px, 3vh, 28px) auto;
-        border-radius: var(--radius-lg);
-        box-shadow: 0 0 0 1px var(--glass-border), 0 30px 90px rgba(10, 5, 50, .45);
-      }
-    }
-    @media (min-width: 1024px) {
-      .app-frame {
-        max-width: min(640px, 72vw);
-        min-height: min(88dvh, 820px);
-      }
     }
 
     html[data-bg="image"] .app-frame {
@@ -202,15 +184,14 @@
     }
     .textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
     .stack { display: grid; gap: 12px; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 460px) { .grid-2 { grid-template-columns: 1fr; } }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
     .sep { border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0; width: 100%; }
     .status-line { font-size: .8rem; color: var(--text-soft); min-height: 1.2em; }
 
     .studio { min-height: 100dvh; }
     .studio-left { padding: 20px var(--gutter) 96px; }
-    .studio-inner { width: 100%; max-width: 600px; margin: 0 auto; display: grid; gap: 16px; }
+    .studio-inner { width: 100%; max-width: 720px; margin: 0 auto; display: grid; gap: 16px; }
     .studio-right { display: none; }
     .card { padding: 18px; }
     .card > h2 { font-size: 1.05rem; margin-bottom: 4px; }
@@ -244,32 +225,22 @@
       background: linear-gradient(to top, rgba(0,0,0,.35), transparent);
       pointer-events: none;
     }
-    .sticky-actions .actions-row { display: flex; gap: 10px; width: 100%; max-width: 600px; pointer-events: auto; }
+    .sticky-actions .actions-row { display: flex; gap: 10px; width: 100%; max-width: 720px; pointer-events: auto; }
     .sticky-actions .btn-primary { flex: 1; }
 
-    @media (min-width: 980px) {
-      .studio { display: grid; grid-template-columns: 1fr minmax(400px, 460px); height: 100dvh; }
-      .studio-left { overflow-y: auto; padding: 26px 32px 104px; }
+    @media (min-width: 1024px) {
+      .studio { display: grid; grid-template-columns: minmax(420px, 1fr) minmax(440px, 1.05fr); min-height: 100dvh; }
+      .studio-left { padding: 24px 28px 96px; }
       .studio-right {
-        display: flex; align-items: center; justify-content: center;
-        position: sticky; top: 0; height: 100dvh; padding: 20px;
+        display: flex; align-items: stretch; justify-content: stretch;
+        padding: 18px 24px 88px 0;
       }
-      .sticky-actions { right: min(460px, 34vw); }
-    }
-
-    .phone {
-      width: min(375px, 100%);
-      height: min(760px, calc(100dvh - 40px));
-      border-radius: 42px;
-      padding: 10px;
-      background: #14121f;
-      box-shadow: 0 0 0 2px rgba(255,255,255,.18), 0 40px 80px rgba(10,5,50,.55);
-      position: relative;
-    }
-    .phone-screen { width: 100%; height: 100%; border-radius: 32px; overflow: hidden; }
-    .phone-screen .app-frame {
-      min-height: 0; height: 100%; max-width: none; margin: 0; border-radius: 32px;
-      box-shadow: none; overflow-y: auto;
+      .studio-right .app-frame {
+        min-height: calc(100dvh - 106px);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--glass-border);
+      }
+      .sticky-actions { right: 52.5%; }
     }
 
     .segmented { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass-bg); border: 1px solid var(--glass-border); }
@@ -277,7 +248,7 @@
     .segmented button { border: 0; border-radius: 999px; padding: .58em .35em; background: transparent; font-weight: 600; font-size: .8rem; }
     .segmented button[aria-pressed="true"] { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--btn-text); }
 
-    .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+    .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
     .thumb-box {
       border: 1px solid var(--glass-border); border-radius: 12px; padding: 6px;
       background: var(--glass-bg); display: grid; gap: 6px;
@@ -287,39 +258,71 @@
     .thumb-meta { font-size: .72rem; color: var(--text-soft); display: flex; justify-content: space-between; align-items: center; }
 
     .ref-preview {
-      width: 100%; max-height: 150px; object-fit: contain;
-      border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(0,0,0,.22);
+      width: 100%; max-height: 170px; object-fit: contain;
+      border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(0,0,0,.25);
     }
 
-    /* Reference-style collage & layout stages */
-    .stage { position: relative; width: 100%; min-height: clamp(320px, 52dvh, 460px); border-radius: var(--radius-md); overflow: hidden; }
+    /* Photo stages & exact reference collage copy */
+    .stage {
+      position: relative;
+      width: 100%;
+      min-height: clamp(360px, 58dvh, 620px);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
     #memory-stage { margin: 12px 0; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
 
-    .stage.style-reference {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
+    .stage.has-ref-board {
+      background: rgba(16, 12, 28, .45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
       padding: 12px;
-      align-content: start;
-      overflow-y: auto;
-      background-position: center;
-      background-size: cover;
     }
-    .stage.style-reference .mem-tile {
-      position: relative !important;
-      left: auto !important;
-      top: auto !important;
-      width: 100% !important;
-      transform: none !important;
-      z-index: 2 !important;
+    .ref-board {
+      position: relative;
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: var(--ref-ratio, 4 / 5);
+      max-height: 68dvh;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 18px 46px rgba(0,0,0,.45);
+      background: #1a1625;
     }
-    .stage.style-reference .mem-tile:first-child {
-      grid-column: 1 / -1;
-      max-width: 78%;
-      justify-self: center;
+    .ref-board-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+      -webkit-user-drag: none;
     }
 
     .mem-tile { position: absolute; left: 0; top: 0; will-change: transform; touch-action: none; }
+    .mem-tile.slot-editable { outline: 2px dashed rgba(255,255,255,.85); border-radius: 8px; cursor: grab; }
+    .mem-tile.slot-editable:active { cursor: grabbing; }
+
+    .slot-size-handle {
+      position: absolute;
+      right: -7px;
+      bottom: -7px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid #fff;
+      background: var(--accent);
+      color: var(--btn-text);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      cursor: nwse-resize;
+      z-index: 50;
+      touch-action: none;
+    }
+
     .mem-frame {
       position: relative;
       width: 100%;
@@ -351,22 +354,20 @@
     .mem-strings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .mem-strings path { fill: none; stroke: rgba(255,255,255,.85); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
-    /* Persistent floating music bar across the viewer */
     .music-pill {
       position: fixed;
-      right: 14px;
-      bottom: calc(14px + env(safe-area-inset-bottom));
+      right: 16px;
+      bottom: calc(16px + env(safe-area-inset-bottom));
       z-index: 140;
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 7px 12px;
+      padding: 8px 14px;
       border-radius: 999px;
       font-size: .82rem;
       font-weight: 600;
     }
 
-    /* Focal point & framing editor modal */
     .modal-layer {
       position: fixed; inset: 0; z-index: 160; display: grid; place-items: center; padding: 16px;
       background: rgba(8, 5, 28, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
@@ -385,45 +386,54 @@
       transform: translate(-50%, -50%); pointer-events: none;
     }
 
-    /* Viewer scenes */
-    .viewer { padding: 0 12px; }
-    .viewer .app-frame { display: flex; flex-direction: column; }
+    /* Full-width responsive viewer across mobile, tablet, and laptop */
+    .viewer { padding: 0; }
+    .viewer .app-frame { display: flex; flex-direction: column; width: 100%; min-height: 100dvh; }
     .scene {
-      flex: 1; display: none; flex-direction: column; gap: 12px;
-      padding: calc(18px + env(safe-area-inset-top)) var(--gutter) calc(56px + env(safe-area-inset-bottom));
+      flex: 1; display: none; flex-direction: column; gap: 14px;
+      width: 100%; max-width: 1120px; margin: 0 auto;
+      padding: calc(20px + env(safe-area-inset-top)) clamp(16px, 4vw, 36px) calc(64px + env(safe-area-inset-bottom));
     }
     .scene.active { display: flex; }
     .scene-header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
-    .scene-title { font-family: var(--font-display); font-size: clamp(1.35rem, 4.5vw, 1.75rem); text-align: center; }
-    .scene-sub { text-align: center; color: var(--text-soft); font-size: .9rem; }
+    .scene-title { font-family: var(--font-display); font-size: clamp(1.4rem, 3.5vw, 2rem); text-align: center; }
+    .scene-sub { text-align: center; color: var(--text-soft); font-size: clamp(.88rem, 1.4vw, 1rem); }
 
-    .hub-spheres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: center; flex: 1; padding: 12px 0; }
-    .sphere { display: grid; justify-items: center; gap: 8px; background: none; border: 0; padding: 8px 4px; color: var(--text); }
+    .hub-spheres {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: clamp(14px, 3vw, 28px);
+      align-items: center;
+      justify-items: center;
+      flex: 1;
+      padding: 16px 0;
+    }
+    .sphere { display: grid; justify-items: center; gap: 10px; background: none; border: 0; padding: 10px; color: var(--text); }
     .orb {
-      width: clamp(78px, 21cqw, 108px); aspect-ratio: 1 / 1; border-radius: 50%;
-      display: grid; place-items: center; font-size: clamp(1.8rem, 6cqw, 2.6rem);
+      width: clamp(86px, 14vw, 132px); aspect-ratio: 1 / 1; border-radius: 50%;
+      display: grid; place-items: center; font-size: clamp(2rem, 4vw, 3rem);
       background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.75), var(--glass-bg-strong) 55%, var(--glass-bg));
       border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
     }
 
-    .cake-btn { background: none; border: 0; margin: 0 auto; width: min(260px, 65cqw); }
+    .cake-btn { background: none; border: 0; margin: 0 auto; width: min(280px, 55vw); }
     .cake-btn svg { width: 100%; height: auto; display: block; }
     .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .7s ease-in-out infinite; }
     #cake-svg.out .flame { opacity: 0; transform: scale(.2); transition: .3s; }
     @keyframes flicker { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.06,.94); } }
 
-    .letter { padding: 18px; }
+    .letter { padding: 20px; width: 100%; max-width: 780px; margin: 0 auto; }
     .letter-body { white-space: pre-wrap; line-height: 1.65; overflow-wrap: anywhere; margin-top: 8px; }
-    .coupon-list { display: grid; gap: 10px; margin-top: 8px; }
+    .coupon-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
     .coupon { position: relative; height: 82px; border-radius: var(--radius-md); overflow: hidden; border: 2px dashed var(--glass-border); background: var(--glass-bg-strong); }
     .coupon-prize { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 14px; font-weight: 700; text-align: center; }
     .coupon canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
     .coupon canvas.done { opacity: 0; pointer-events: none; transition: opacity .5s; }
 
-    .mag-modal-card { width: min(680px, 96vw); max-height: 90dvh; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
+    .mag-modal-card { width: min(760px, 96vw); max-height: 90dvh; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
     .mag-page-frame { width: 100%; border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.3); border: 1px solid var(--glass-border); }
     .mag-page-frame img { width: 100%; height: auto; display: block; }
-    .mag-page-frame iframe { width: 100%; height: min(68dvh, 640px); border: 0; display: block; }
+    .mag-page-frame iframe { width: 100%; height: min(70dvh, 680px); border: 0; display: block; }
 
     .preview-bar {
       position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
@@ -447,7 +457,7 @@
       <div class="studio-inner">
         <header class="card glass">
           <h1>Wishprise ✨</h1>
-          <p class="hint">Create a personalized birthday surprise, add song/video/photos, frame each photo, arrange via style reference, and include a custom or generated magazine.</p>
+          <p class="hint">Create a personalized birthday surprise, copy a reference collage with your own photos, attach song/video, and share a full-screen experience.</p>
         </header>
 
         <section class="card glass">
@@ -513,8 +523,8 @@
         </section>
 
         <section class="card glass">
-          <h2>📸 Photos, Arrangement Style, Song, Video &amp; Framing</h2>
-          <p class="hint">Upload an arrangement style image to arrange your photos into a matching collage style, or pick a layout manually.</p>
+          <h2>📸 Photos, Reference Collage Copy, Song, Video &amp; Framing</h2>
+          <p class="hint">Upload a reference collage image to place your photos onto it as a template, and drag/resize slots to match its openings.</p>
           <div class="stack">
             <div class="row-between">
               <label class="btn btn-sm" for="in-photos">+ Add photos (up to 15)</label>
@@ -531,12 +541,15 @@
 
             <div class="glass" style="padding:12px;display:grid;gap:8px">
               <div class="row-between">
-                <label class="btn btn-sm" for="in-layout-ref">📐 Upload Arrangement Style Image</label>
-                <button type="button" class="btn btn-sm" id="btn-rm-layout-ref" hidden>Clear Style</button>
+                <label class="btn btn-sm" for="in-layout-ref">📐 Upload Reference Collage Style</label>
+                <div class="row-between" style="gap:6px">
+                  <button type="button" class="btn btn-sm" id="btn-toggle-slot-edit" hidden>✋ Adjust Slots: OFF</button>
+                  <button type="button" class="btn btn-sm" id="btn-rm-layout-ref" hidden>Clear Style</button>
+                </div>
               </div>
               <input type="file" id="in-layout-ref" accept="image/*" hidden>
-              <p class="status-line" id="layout-ref-status">No arrangement style image uploaded.</p>
-              <img id="layout-ref-img" class="ref-preview" alt="Arrangement style reference" hidden>
+              <p class="status-line" id="layout-ref-status">No reference collage image uploaded.</p>
+              <img id="layout-ref-img" class="ref-preview" alt="Reference collage style" hidden>
             </div>
 
             <div class="thumb-grid" id="photo-cards"></div>
@@ -613,15 +626,11 @@
     </section>
 
     <aside class="studio-right" aria-label="Live preview">
-      <div class="phone">
-        <div class="phone-screen">
-          <div class="app-frame" id="mockup-frame">
-            <div class="scene active" id="mockup-scene">
-              <h2 class="scene-title" id="pv-title">Happy Birthday! 🎈</h2>
-              <p class="scene-sub" id="pv-sub">Live layout, shape &amp; framing preview</p>
-              <div class="stage" id="pv-stage"></div>
-            </div>
-          </div>
+      <div class="app-frame" id="mockup-frame">
+        <div class="scene active" id="mockup-scene">
+          <h2 class="scene-title" id="pv-title">Happy Birthday! 🎈</h2>
+          <p class="scene-sub" id="pv-sub">Live layout, shape &amp; framing preview</p>
+          <div class="stage" id="pv-stage"></div>
         </div>
       </div>
     </aside>
@@ -678,17 +687,17 @@
           <p class="letter-body" id="letter-body"></p>
           <p class="status-line" id="letter-from" style="margin-top:10px;text-align:right"></p>
         </article>
-        <section class="glass" style="padding:14px;display:grid;gap:10px" id="extra-media-sec" hidden>
+        <section class="glass" style="padding:14px;display:grid;gap:10px;max-width:780px;width:100%;margin:0 auto" id="extra-media-sec" hidden>
           <div id="viewer-video-wrap" hidden>
             <p class="status-line">🎬 Birthday Video</p>
-            <video id="viewer-video" controls playsinline preload="metadata" style="width:100%;max-height:280px;border-radius:12px"></video>
+            <video id="viewer-video" controls playsinline preload="metadata" style="width:100%;max-height:360px;border-radius:12px"></video>
           </div>
         </section>
-        <section id="coupons-sec" hidden>
+        <section id="coupons-sec" style="max-width:780px;width:100%;margin:0 auto" hidden>
           <h3>🎟️ Scratch Coupons</h3>
           <div class="coupon-list" id="coupon-list"></div>
         </section>
-        <section class="glass" style="padding:14px;display:grid;gap:8px" id="recorder-sec">
+        <section class="glass" style="padding:14px;display:grid;gap:8px;max-width:780px;width:100%;margin:0 auto" id="recorder-sec">
           <h3>🎙️ Leave a Voice Reaction</h3>
           <button type="button" class="btn btn-primary btn-sm" id="btn-rec">🎙️ Start Recording</button>
           <audio id="rec-audio" controls hidden style="width:100%"></audio>
@@ -793,6 +802,7 @@
       coupons: ["", "", ""],
       layout: "scrapbook",
       styleMode: "preset",
+      slotEditMode: false,
       params: {
         orbitRadius: 32, orbitTilt: 55, orbitSpeed: 4,
         scrapOverlap: 30, scrapRotation: 10,
@@ -834,7 +844,6 @@
       $$(".theme-swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === state.theme)));
     }
 
-    // Continuous background song across viewer scenes
     const bgmEl = $("#bgm-audio");
     const bgmPill = $("#bg-music-pill");
     let bgmWanted = false;
@@ -890,7 +899,6 @@
       }
     });
 
-    // Resume on first user interaction if browser autoplay policy delayed playback
     document.addEventListener("pointerdown", () => {
       if (bgmWanted && bgmEl.src && bgmEl.paused && $("#viewer-video").paused) {
         bgmEl.play().then(syncBgmUi).catch(() => {});
@@ -924,41 +932,68 @@
       }
     }
 
-    // Analyzes uploaded arrangement style image (palette, contrast & aspect ratio) to apply a distinct style
-    async function deriveReferenceStyle(refUrl) {
+    // Detects bright/framed candidate slots in the uploaded reference image so photos sit right on top of them
+    async function detectReferenceSlots(refUrl, photoCount) {
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.src = refUrl;
       await img.decode();
 
+      const ratio = (img.naturalWidth || 4) / (img.naturalHeight || 5);
+      const cols = 12, rows = 16;
       const c = document.createElement("canvas");
-      c.width = 24;
-      c.height = 24;
+      c.width = cols;
+      c.height = rows;
       const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0, 24, 24);
-      const px = ctx.getImageData(0, 0, 24, 24).data;
+      ctx.drawImage(img, 0, 0, cols, rows);
+      const px = ctx.getImageData(0, 0, cols, rows).data;
       c.width = 0;
       c.height = 0;
 
-      let sumR = 0, sumG = 0, sumB = 0, count = 0;
-      for (let i = 0; i < px.length; i += 4) {
-        sumR += px[i];
-        sumG += px[i + 1];
-        sumB += px[i + 2];
-        count++;
+      const brightCells = [];
+      for (let r = 1; r < rows - 1; r++) {
+        for (let col = 1; col < cols - 1; col++) {
+          const i = (r * cols + col) * 4;
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          if (lum > 145) {
+            brightCells.push({
+              mx: Math.round(((col + 0.5) / cols) * 100),
+              my: Math.round(((r + 0.5) / rows) * 100),
+              lum
+            });
+          }
+        }
       }
-      const avgR = Math.round(sumR / count);
-      const avgG = Math.round(sumG / count);
-      const avgB = Math.round(sumB / count);
-      const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
-      const inferredShape = ratio > 1.25 ? "rounded" : ratio < 0.8 ? "polaroid" : "square";
 
-      return {
-        tintRgba: `rgba(${avgR}, ${avgG}, ${avgB}, 0.24)`,
-        borderHex: `rgb(${Math.min(255, avgR + 55)}, ${Math.min(255, avgG + 55)}, ${Math.min(255, avgB + 55)})`,
-        shape: inferredShape,
-        summary: `Ref style (${inferredShape} collage · rgb(${avgR},${avgG},${avgB}))`
-      };
+      const fallbackSlots = [
+        { mx: 63, my: 43, mw: 26 },
+        { mx: 35, my: 64, mw: 25 },
+        { mx: 61, my: 72, mw: 24 },
+        { mx: 28, my: 28, mw: 24 },
+        { mx: 74, my: 28, mw: 23 },
+        { mx: 48, my: 50, mw: 25 }
+      ];
+
+      const slots = [];
+      for (let idx = 0; idx < Math.max(photoCount, 1); idx++) {
+        if (idx < fallbackSlots.length) {
+          const fb = fallbackSlots[idx];
+          const near = brightCells.find(cell => Math.hypot(cell.mx - fb.mx, cell.my - fb.my) < 18);
+          slots.push({
+            mx: near ? near.mx : fb.mx,
+            my: near ? near.my : fb.my,
+            mw: fb.mw
+          });
+        } else {
+          const cell = brightCells[idx % Math.max(1, brightCells.length)];
+          slots.push({
+            mx: cell ? cell.mx : 20 + ((idx * 19) % 60),
+            my: cell ? cell.my : 22 + ((idx * 23) % 58),
+            mw: 24
+          });
+        }
+      }
+      return { ratio, slots };
     }
 
     function applyPhotoFraming(frameEl, imgEl, p) {
@@ -972,21 +1007,31 @@
       imgEl.style.transformOrigin = `${fx}% ${fy}%`;
     }
 
-    function renderStage(stageEl, photos, layout, params, editable, refStyle = null) {
+    function renderStage(stageEl, photos, layout, params, editable, refConfig = null) {
       stageEl.replaceChildren();
-      const isRefStyle = Boolean(refStyle && refStyle.url);
-      stageEl.className = isRefStyle ? "stage style-reference" : `stage lay-${layout}`;
-      stageEl.style.backgroundImage = isRefStyle
-        ? `linear-gradient(${refStyle.tintRgba || "rgba(15,12,35,0.45)"}, ${refStyle.tintRgba || "rgba(15,12,35,0.45)"}), url("${String(refStyle.url).replace(/["\\\n\r]/g, "")}")`
-        : "";
+      const hasRef = Boolean(refConfig && refConfig.url);
+      stageEl.className = hasRef ? "stage has-ref-board" : `stage lay-${layout}`;
 
       const list = photos.length ? photos : [
-        { shape: "polaroid", scale: 100, fx: 50, fy: 50, mx: 25, my: 38, placeholder: "🎂" },
-        { shape: "circle", scale: 100, fx: 50, fy: 40, mx: 55, my: 58, placeholder: "🎈" },
-        { shape: "arch", scale: 100, fx: 50, fy: 35, mx: 78, my: 35, placeholder: "✨" }
+        { shape: "polaroid", scale: 100, fx: 50, fy: 50, mx: 63, my: 43, mw: 26, placeholder: "🎂" },
+        { shape: "polaroid", scale: 100, fx: 50, fy: 40, mx: 35, my: 64, mw: 25, placeholder: "🎈" },
+        { shape: "polaroid", scale: 100, fx: 50, fy: 35, mx: 61, my: 72, mw: 24, placeholder: "✨" }
       ];
 
-      if (!isRefStyle && layout === "garland") {
+      const container = hasRef ? (() => {
+        const board = document.createElement("div");
+        board.className = "ref-board";
+        board.style.setProperty("--ref-ratio", String(refConfig.ratio || 0.8));
+        const bgImg = document.createElement("img");
+        bgImg.className = "ref-board-bg";
+        bgImg.src = refConfig.url;
+        bgImg.alt = "Reference collage template";
+        board.appendChild(bgImg);
+        stageEl.appendChild(board);
+        return board;
+      })() : stageEl;
+
+      if (!hasRef && layout === "garland") {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 100 100");
         svg.setAttribute("preserveAspectRatio", "none");
@@ -995,7 +1040,7 @@
         const dip = Math.max(8, Math.min(40, (params.garlandDip || 40) * 0.35));
         path.setAttribute("d", `M 5 18 Q 50 ${18 + dip} 95 18`);
         svg.appendChild(path);
-        stageEl.appendChild(svg);
+        container.appendChild(svg);
       }
 
       list.forEach((p, i) => {
@@ -1007,38 +1052,32 @@
           ? 24 + Math.sin((i / Math.max(1, list.length - 1 || 1)) * Math.PI) * 14
           : 25 + ((i % 3) * 22);
 
-        const posX = layout === "manual" ? Number(p.mx ?? defaultX) : defaultX;
-        const posY = layout === "manual" ? Number(p.my ?? defaultY) : defaultY;
-        const widthPct = layout === "manual"
-          ? Math.max(18, Math.min(56, 28 * ((p.scale || 100) / 100)))
-          : Math.max(22, Math.min(44, 34 * ((p.scale || 100) / 100)));
+        const posX = Number(p.mx ?? defaultX);
+        const posY = Number(p.my ?? defaultY);
+        const baseW = Number(p.mw || (hasRef ? 25 : 34));
+        const widthPct = Math.max(12, Math.min(68, baseW * ((p.scale || 100) / 100)));
 
-        if (!isRefStyle) {
-          tile.style.width = `${widthPct}%`;
-          tile.style.left = `${posX}%`;
-          tile.style.top = `${posY}%`;
-          const rot = layout === "scrapbook"
-            ? (((i * 7) % 2 === 0 ? 1 : -1) * Math.min(18, (params.scrapRotation || 10) * 0.7))
-            : 0;
-          tile.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
-          tile.style.zIndex = String(i + 1);
-        }
+        tile.style.width = `${widthPct}%`;
+        tile.style.left = `${posX}%`;
+        tile.style.top = `${posY}%`;
+        const rot = !hasRef && layout === "scrapbook"
+          ? (((i * 7) % 2 === 0 ? 1 : -1) * Math.min(18, (params.scrapRotation || 10) * 0.7))
+          : 0;
+        tile.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+        tile.style.zIndex = String(i + 2);
 
         const frame = document.createElement("div");
         const wrap = document.createElement("div");
         wrap.className = "mem-photo-wrap";
 
-        const effectivePhoto = isRefStyle && refStyle.shape ? { ...p, shape: p._customShape ? p.shape : refStyle.shape } : p;
-
         if (p.url) {
           const img = document.createElement("img");
           img.src = p.url;
           img.alt = `Memory ${i + 1}`;
-          applyPhotoFraming(frame, img, effectivePhoto);
-          if (isRefStyle && refStyle.borderHex) frame.style.outline = `2px solid ${refStyle.borderHex}`;
+          applyPhotoFraming(frame, img, p);
           wrap.appendChild(img);
         } else {
-          frame.className = `mem-frame shape-${effectivePhoto.shape || "polaroid"}`;
+          frame.className = `mem-frame shape-${p.shape || "polaroid"}`;
           wrap.style.display = "grid";
           wrap.style.placeItems = "center";
           wrap.style.fontSize = "1.8rem";
@@ -1047,57 +1086,95 @@
 
         frame.appendChild(wrap);
         tile.appendChild(frame);
-        stageEl.appendChild(tile);
 
-        if (editable && !isRefStyle && layout === "manual" && p.id) {
+        const allowDrag = editable && p.id && (layout === "manual" || (hasRef && state.slotEditMode));
+        if (allowDrag) {
+          tile.classList.add("slot-editable");
           let dragging = false;
           let startX = 0, startY = 0, origX = posX, origY = posY;
           tile.addEventListener("pointerdown", e => {
+            if (e.target.closest(".slot-size-handle")) return;
             dragging = true;
             tile.setPointerCapture(e.pointerId);
             startX = e.clientX;
             startY = e.clientY;
             origX = Number(p.mx ?? posX);
             origY = Number(p.my ?? posY);
-            tile.style.zIndex = "40";
+            tile.style.zIndex = "45";
           });
           tile.addEventListener("pointermove", e => {
             if (!dragging) return;
-            const rect = stageEl.getBoundingClientRect();
+            const rect = container.getBoundingClientRect();
             if (!rect.width || !rect.height) return;
-            p.mx = Math.max(8, Math.min(92, origX + ((e.clientX - startX) / rect.width) * 100));
-            p.my = Math.max(10, Math.min(90, origY + ((e.clientY - startY) / rect.height) * 100));
+            p.mx = Math.max(6, Math.min(94, origX + ((e.clientX - startX) / rect.width) * 100));
+            p.my = Math.max(8, Math.min(92, origY + ((e.clientY - startY) / rect.height) * 100));
             tile.style.left = `${p.mx}%`;
             tile.style.top = `${p.my}%`;
           });
           const stopDrag = () => { dragging = false; };
           tile.addEventListener("pointerup", stopDrag);
           tile.addEventListener("pointercancel", stopDrag);
+
+          const handle = document.createElement("button");
+          handle.type = "button";
+          handle.className = "slot-size-handle";
+          handle.title = "Resize slot";
+          handle.textContent = "↘";
+          let resizing = false, rStartX = 0, origMw = Number(p.mw || baseW);
+          handle.addEventListener("pointerdown", e => {
+            e.stopPropagation();
+            resizing = true;
+            handle.setPointerCapture(e.pointerId);
+            rStartX = e.clientX;
+            origMw = Number(p.mw || baseW);
+          });
+          handle.addEventListener("pointermove", e => {
+            if (!resizing) return;
+            const rect = container.getBoundingClientRect();
+            if (!rect.width) return;
+            const deltaPct = ((e.clientX - rStartX) / rect.width) * 100;
+            p.mw = Math.max(12, Math.min(65, Math.round(origMw + deltaPct)));
+            tile.style.width = `${Math.max(12, Math.min(68, p.mw * ((p.scale || 100) / 100)))}%`;
+          });
+          const stopResize = () => { resizing = false; };
+          handle.addEventListener("pointerup", stopResize);
+          handle.addEventListener("pointercancel", stopResize);
+          tile.appendChild(handle);
         }
+
+        container.appendChild(tile);
       });
     }
 
-    let cachedRefStyle = null;
+    let cachedRefInfo = null;
     async function syncPreview() {
       const name = state.recipient.trim() || "Birthday Star";
       $("#pv-title").textContent = `Happy Birthday, ${name}! 🎈`;
 
-      let refObj = null;
+      let refCfg = null;
       if (state.styleMode === "reference" && state.layoutRef && state.layoutRef.url) {
-        if (!cachedRefStyle || cachedRefStyle.url !== state.layoutRef.url) {
-          const derived = await deriveReferenceStyle(state.layoutRef.url);
-          cachedRefStyle = { url: state.layoutRef.url, ...derived };
+        if (!cachedRefInfo || cachedRefInfo.url !== state.layoutRef.url) {
+          const detected = await detectReferenceSlots(state.layoutRef.url, state.photos.length);
+          cachedRefInfo = { url: state.layoutRef.url, ...detected };
         }
-        refObj = cachedRefStyle;
+        state.photos.forEach((p, idx) => {
+          if (!p._slotCustomized && cachedRefInfo.slots[idx]) {
+            p.mx = cachedRefInfo.slots[idx].mx;
+            p.my = cachedRefInfo.slots[idx].my;
+            p.mw = cachedRefInfo.slots[idx].mw;
+            p._slotCustomized = true;
+          }
+        });
+        refCfg = cachedRefInfo;
       } else {
-        cachedRefStyle = null;
+        cachedRefInfo = null;
       }
 
-      $("#pv-sub").textContent = refObj
-        ? `Style from uploaded image · ${refObj.shape}`
+      $("#pv-sub").textContent = refCfg
+        ? (state.slotEditMode ? "Drag tiles or ↘ handle to align with reference slots" : "Reference collage copy active")
         : (state.sender.trim() ? `From ${state.sender.trim()} · ${state.layout.toUpperCase()} layout` : `${state.layout.toUpperCase()} layout`);
 
-      renderStage($("#pv-stage"), state.photos, state.layout, state.params, true, refObj);
+      renderStage($("#pv-stage"), state.photos, state.layout, state.params, true, refCfg);
       $("#btn-publish").disabled = !state.recipient.trim();
     }
 
@@ -1151,7 +1228,6 @@
     $("#fm-save").addEventListener("click", () => {
       if (!activeFocalPhoto) return;
       activeFocalPhoto.shape = $("#fm-shape").value;
-      activeFocalPhoto._customShape = true;
       activeFocalPhoto.scale = Number($("#fm-scale").value);
       if (typeof activeFocalPhoto._draftFx === "number") activeFocalPhoto.fx = activeFocalPhoto._draftFx;
       if (typeof activeFocalPhoto._draftFy === "number") activeFocalPhoto.fy = activeFocalPhoto._draftFy;
@@ -1460,14 +1536,14 @@
       $("#cake-hint").textContent = "Tap the cake to blow out the candles!";
 
       const photos = (viewerData.media && viewerData.media.photos) || [];
-      let refStyle = null;
+      let refCfg = null;
       if (payload.styleMode === "reference" && viewerData.media && viewerData.media.layoutRef && viewerData.media.layoutRef.url) {
-        const d = await deriveReferenceStyle(viewerData.media.layoutRef.url);
-        refStyle = { url: viewerData.media.layoutRef.url, ...d };
+        const d = await detectReferenceSlots(viewerData.media.layoutRef.url, photos.length);
+        refCfg = { url: viewerData.media.layoutRef.url, ...d };
       }
-      renderStage($("#memory-stage"), photos, payload.layout || "scrapbook", payload.params || state.params, false, refStyle);
-      $("#mem-sub").textContent = refStyle
-        ? refStyle.summary
+      renderStage($("#memory-stage"), photos, payload.layout || "scrapbook", payload.params || state.params, false, refCfg);
+      $("#mem-sub").textContent = refCfg
+        ? "Custom reference collage copy"
         : (photos.length ? `${photos.length} memories in ${payload.layout || "scrapbook"} layout` : "No photos added");
 
       const mag = payload.magazine || {};
@@ -1592,6 +1668,8 @@
       if (!b) return;
       state.layout = b.dataset.layout;
       state.styleMode = "preset";
+      state.slotEditMode = false;
+      $("#btn-toggle-slot-edit").textContent = "✋ Adjust Slots: OFF";
       $$("#layout-seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       syncPreview();
     });
@@ -1599,26 +1677,38 @@
     $("#in-layout-ref").addEventListener("change", async e => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
-      const comp = await compressImage(f, 1000);
+      const comp = await compressImage(f, 1400);
       if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
       state.layoutRef = { ...comp, name: f.name };
       state.styleMode = "reference";
-      cachedRefStyle = null;
-      $("#layout-ref-status").textContent = `Active style from: ${f.name}`;
+      cachedRefInfo = null;
+      state.photos.forEach(p => { delete p._slotCustomized; });
+      $("#layout-ref-status").textContent = `Reference board loaded: ${f.name}`;
       $("#layout-ref-img").src = comp.url;
       $("#layout-ref-img").hidden = false;
+      $("#btn-toggle-slot-edit").hidden = false;
       $("#btn-rm-layout-ref").hidden = false;
       syncPreview();
     });
+
+    $("#btn-toggle-slot-edit").addEventListener("click", () => {
+      state.slotEditMode = !state.slotEditMode;
+      $("#btn-toggle-slot-edit").textContent = state.slotEditMode ? "✋ Adjust Slots: ON" : "✋ Adjust Slots: OFF";
+      syncPreview();
+    });
+
     $("#btn-rm-layout-ref").addEventListener("click", () => {
       if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
       state.layoutRef = null;
       state.styleMode = "preset";
-      cachedRefStyle = null;
+      state.slotEditMode = false;
+      cachedRefInfo = null;
+      state.photos.forEach(p => { delete p._slotCustomized; });
       $("#in-layout-ref").value = "";
-      $("#layout-ref-status").textContent = "No arrangement style image uploaded.";
+      $("#layout-ref-status").textContent = "No reference collage image uploaded.";
       $("#layout-ref-img").hidden = true;
       $("#layout-ref-img").removeAttribute("src");
+      $("#btn-toggle-slot-edit").hidden = true;
       $("#btn-rm-layout-ref").hidden = true;
       syncPreview();
     });
@@ -1636,7 +1726,8 @@
           fx: 50,
           fy: 50,
           mx: 20 + ((state.photos.length * 24) % 60),
-          my: 25 + ((state.photos.length * 21) % 50)
+          my: 25 + ((state.photos.length * 21) % 50),
+          mw: 26
         });
       }
       e.target.value = "";
@@ -1765,7 +1856,7 @@
       downloadMagazineFile(viewerData.payload.magazine || state.magazine, viewerData.payload, viewerData.media);
     });
 
-    $("#btn-preview").addEventListener("click", () => {
+    $("#btn-preview").addEventListener("click", async () => {
       const payload = {
         theme: state.theme,
         recipient: state.recipient.trim() || "Birthday Star",
@@ -1780,7 +1871,7 @@
         magazine: state.magazine
       };
       const mediaObj = {
-        photos: state.photos.map(p => ({ url: p.url, shape: p.shape, scale: p.scale, fx: p.fx, fy: p.fy, mx: p.mx, my: p.my, _customShape: p._customShape })),
+        photos: state.photos.map(p => ({ url: p.url, shape: p.shape, scale: p.scale, fx: p.fx, fy: p.fy, mx: p.mx, my: p.my, mw: p.mw })),
         audio: state.audioFile ? { url: state.audioFile.url } : null,
         video: state.videoFile ? { url: state.videoFile.url } : null,
         bgImage: state.bgImage ? { url: state.bgImage.url } : null,
@@ -1791,7 +1882,7 @@
       $("#view-creator").hidden = true;
       $("#view-recipient").hidden = false;
       $("#preview-bar").hidden = false;
-      loadViewer(payload, mediaObj);
+      await loadViewer(payload, mediaObj);
     });
 
     $("#preview-exit").addEventListener("click", () => {
@@ -1847,7 +1938,8 @@
             fx: p.fx,
             fy: p.fy,
             mx: p.mx,
-            my: p.my
+            my: p.my,
+            mw: p.mw
           });
         }
         const uploadedMagPages = [];
