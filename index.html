@@ -115,7 +115,6 @@
       filter: blur(40px) saturate(1.25);
     }
 
-    /* Screen-adaptive frame across mobile, tablet, and laptop */
     .app-frame {
       position: relative;
       width: 100%;
@@ -292,9 +291,33 @@
       border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(0,0,0,.22);
     }
 
-    /* Photo frame shapes + focal point */
+    /* Reference-style collage & layout stages */
     .stage { position: relative; width: 100%; min-height: clamp(320px, 52dvh, 460px); border-radius: var(--radius-md); overflow: hidden; }
     #memory-stage { margin: 12px 0; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+
+    .stage.style-reference {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px;
+      align-content: start;
+      overflow-y: auto;
+      background-position: center;
+      background-size: cover;
+    }
+    .stage.style-reference .mem-tile {
+      position: relative !important;
+      left: auto !important;
+      top: auto !important;
+      width: 100% !important;
+      transform: none !important;
+      z-index: 2 !important;
+    }
+    .stage.style-reference .mem-tile:first-child {
+      grid-column: 1 / -1;
+      max-width: 78%;
+      justify-self: center;
+    }
 
     .mem-tile { position: absolute; left: 0; top: 0; will-change: transform; touch-action: none; }
     .mem-frame {
@@ -328,6 +351,21 @@
     .mem-strings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .mem-strings path { fill: none; stroke: rgba(255,255,255,.85); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 
+    /* Persistent floating music bar across the viewer */
+    .music-pill {
+      position: fixed;
+      right: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 140;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: .82rem;
+      font-weight: 600;
+    }
+
     /* Focal point & framing editor modal */
     .modal-layer {
       position: fixed; inset: 0; z-index: 160; display: grid; place-items: center; padding: 16px;
@@ -352,7 +390,7 @@
     .viewer .app-frame { display: flex; flex-direction: column; }
     .scene {
       flex: 1; display: none; flex-direction: column; gap: 12px;
-      padding: calc(18px + env(safe-area-inset-top)) var(--gutter) calc(24px + env(safe-area-inset-bottom));
+      padding: calc(18px + env(safe-area-inset-top)) var(--gutter) calc(56px + env(safe-area-inset-bottom));
     }
     .scene.active { display: flex; }
     .scene-header { display: flex; align-items: center; justify-content: space-between; min-height: 40px; }
@@ -382,7 +420,6 @@
     .coupon canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
     .coupon canvas.done { opacity: 0; pointer-events: none; transition: opacity .5s; }
 
-    /* Custom magazine modal reader */
     .mag-modal-card { width: min(680px, 96vw); max-height: 90dvh; overflow-y: auto; padding: 20px; display: grid; gap: 14px; }
     .mag-page-frame { width: 100%; border-radius: 14px; overflow: hidden; background: rgba(0,0,0,.3); border: 1px solid var(--glass-border); }
     .mag-page-frame img { width: 100%; height: auto; display: block; }
@@ -477,7 +514,7 @@
 
         <section class="card glass">
           <h2>📸 Photos, Arrangement Style, Song, Video &amp; Framing</h2>
-          <p class="hint">Choose a layout or upload an arrangement style reference image so the site places your photos automatically.</p>
+          <p class="hint">Upload an arrangement style image to arrange your photos into a matching collage style, or pick a layout manually.</p>
           <div class="stack">
             <div class="row-between">
               <label class="btn btn-sm" for="in-photos">+ Add photos (up to 15)</label>
@@ -508,7 +545,7 @@
 
             <div class="grid-2">
               <div class="field">
-                <label for="in-audio">🎵 Song / voice note (max 5 MB)</label>
+                <label for="in-audio">🎵 Background song (plays across scenes, max 5 MB)</label>
                 <input class="input" type="file" id="in-audio" accept="audio/*">
                 <p class="status-line" id="audio-status">No song selected.</p>
                 <audio id="studio-audio-prev" controls preload="none" style="width:100%" hidden></audio>
@@ -642,10 +679,6 @@
           <p class="status-line" id="letter-from" style="margin-top:10px;text-align:right"></p>
         </article>
         <section class="glass" style="padding:14px;display:grid;gap:10px" id="extra-media-sec" hidden>
-          <div id="viewer-audio-wrap" hidden>
-            <p class="status-line">🎵 Birthday Song / Voice Note</p>
-            <audio id="viewer-audio" controls preload="none" style="width:100%"></audio>
-          </div>
           <div id="viewer-video-wrap" hidden>
             <p class="status-line">🎬 Birthday Video</p>
             <video id="viewer-video" controls playsinline preload="metadata" style="width:100%;max-height:280px;border-radius:12px"></video>
@@ -664,6 +697,12 @@
         </section>
       </section>
     </div>
+
+    <button type="button" class="music-pill glass-strong" id="bg-music-pill" hidden aria-label="Toggle background music">
+      <span id="bg-music-icon">🎵</span>
+      <span id="bg-music-label">Play Song</span>
+    </button>
+    <audio id="bgm-audio" loop preload="auto" hidden></audio>
   </main>
 
   <div class="preview-bar glass" id="preview-bar" hidden>
@@ -753,13 +792,14 @@
       letter: "",
       coupons: ["", "", ""],
       layout: "scrapbook",
+      styleMode: "preset",
       params: {
         orbitRadius: 32, orbitTilt: 55, orbitSpeed: 4,
         scrapOverlap: 30, scrapRotation: 10,
         garlandDip: 40, garlandGravity: 50
       },
       photos: [],
-      layoutRef: null,    // { blob, url, w, h, bytes, name }
+      layoutRef: null,
       audioFile: null,
       videoFile: null,
       bgImage: null,
@@ -794,6 +834,69 @@
       $$(".theme-swatch").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === state.theme)));
     }
 
+    // Continuous background song across viewer scenes
+    const bgmEl = $("#bgm-audio");
+    const bgmPill = $("#bg-music-pill");
+    let bgmWanted = false;
+
+    function syncBgmUi() {
+      if (!bgmEl.src) {
+        bgmPill.hidden = true;
+        return;
+      }
+      bgmPill.hidden = false;
+      const playing = !bgmEl.paused;
+      $("#bg-music-icon").textContent = playing ? "🔊" : "🎵";
+      $("#bg-music-label").textContent = playing ? "Playing Song" : "Play Song";
+    }
+
+    function configureContinuousSong(url) {
+      if (!url) {
+        bgmEl.pause();
+        bgmEl.removeAttribute("src");
+        bgmWanted = false;
+        syncBgmUi();
+        return;
+      }
+      if (bgmEl.src !== url) {
+        bgmEl.src = url;
+        bgmEl.load();
+      }
+      bgmWanted = true;
+      bgmEl.play().then(syncBgmUi).catch(syncBgmUi);
+      syncBgmUi();
+    }
+
+    function pauseContinuousSongForMedia() {
+      if (!bgmEl.paused) bgmEl.pause();
+      syncBgmUi();
+    }
+
+    function resumeContinuousSongIfWanted() {
+      if (bgmWanted && bgmEl.src && $("#viewer-video").paused) {
+        bgmEl.play().then(syncBgmUi).catch(syncBgmUi);
+      }
+    }
+
+    bgmPill.addEventListener("click", () => {
+      if (!bgmEl.src) return;
+      if (bgmEl.paused) {
+        bgmWanted = true;
+        bgmEl.play().then(syncBgmUi).catch(() => toast("Tap again to allow audio"));
+      } else {
+        bgmWanted = false;
+        bgmEl.pause();
+        syncBgmUi();
+      }
+    });
+
+    // Resume on first user interaction if browser autoplay policy delayed playback
+    document.addEventListener("pointerdown", () => {
+      if (bgmWanted && bgmEl.src && bgmEl.paused && $("#viewer-video").paused) {
+        bgmEl.play().then(syncBgmUi).catch(() => {});
+      }
+    }, { passive: true });
+
     async function compressImage(file, maxW = 1200) {
       const url = URL.createObjectURL(file);
       const img = new Image();
@@ -821,60 +924,40 @@
       }
     }
 
-    // Analyzes an uploaded arrangement-style reference image and computes positions + layout
-    async function applyReferenceArrangementStyle(imgUrl, photos, fallbackLayout) {
-      if (!imgUrl || !photos.length) {
-        return { layout: fallbackLayout, coords: null, label: fallbackLayout };
-      }
+    // Analyzes uploaded arrangement style image (palette, contrast & aspect ratio) to apply a distinct style
+    async function deriveReferenceStyle(refUrl) {
       const img = new Image();
       img.crossOrigin = "anonymous";
-      img.src = imgUrl;
+      img.src = refUrl;
       await img.decode();
 
-      const gridW = 6;
-      const gridH = 8;
       const c = document.createElement("canvas");
-      c.width = gridW;
-      c.height = gridH;
+      c.width = 24;
+      c.height = 24;
       const ctx = c.getContext("2d");
-      ctx.drawImage(img, 0, 0, gridW, gridH);
-      const px = ctx.getImageData(0, 0, gridW, gridH).data;
+      ctx.drawImage(img, 0, 0, 24, 24);
+      const px = ctx.getImageData(0, 0, 24, 24).data;
       c.width = 0;
       c.height = 0;
 
-      const cells = [];
-      for (let gy = 0; gy < gridH; gy++) {
-        for (let gx = 0; gx < gridW; gx++) {
-          const i = (gy * gridW + gx) * 4;
-          const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
-          cells.push({
-            x: Math.round(((gx + 0.5) / gridW) * 80 + 10),
-            y: Math.round(((gy + 0.5) / gridH) * 76 + 12),
-            lum
-          });
-        }
+      let sumR = 0, sumG = 0, sumB = 0, count = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        sumR += px[i];
+        sumG += px[i + 1];
+        sumB += px[i + 2];
+        count++;
       }
-
+      const avgR = Math.round(sumR / count);
+      const avgG = Math.round(sumG / count);
+      const avgB = Math.round(sumB / count);
       const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
-      const detectedLayout = ratio > 1.35 ? "garland" : ratio < 0.72 ? "scrapbook" : "manual";
-
-      // Sort cells to place photos evenly across distinct regions of the reference image
-      const chosen = [];
-      for (let idx = 0; idx < photos.length; idx++) {
-        const targetX = 16 + ((idx * 68) / Math.max(1, photos.length - 1));
-        const targetY = detectedLayout === "garland"
-          ? 24 + Math.sin((idx / Math.max(1, photos.length - 1 || 1)) * Math.PI) * 18
-          : 20 + (((idx * 29 + Math.round(cells[idx % cells.length].lum * 17)) % 56));
-        chosen.push({
-          mx: Math.max(12, Math.min(88, Math.round(targetX))),
-          my: Math.max(14, Math.min(86, Math.round(targetY)))
-        });
-      }
+      const inferredShape = ratio > 1.25 ? "rounded" : ratio < 0.8 ? "polaroid" : "square";
 
       return {
-        layout: detectedLayout,
-        coords: chosen,
-        label: `Style (${detectedLayout})`
+        tintRgba: `rgba(${avgR}, ${avgG}, ${avgB}, 0.24)`,
+        borderHex: `rgb(${Math.min(255, avgR + 55)}, ${Math.min(255, avgG + 55)}, ${Math.min(255, avgB + 55)})`,
+        shape: inferredShape,
+        summary: `Ref style (${inferredShape} collage · rgb(${avgR},${avgG},${avgB}))`
       };
     }
 
@@ -889,16 +972,21 @@
       imgEl.style.transformOrigin = `${fx}% ${fy}%`;
     }
 
-    function renderStage(stageEl, photos, layout, params, editable, refCoords = null) {
+    function renderStage(stageEl, photos, layout, params, editable, refStyle = null) {
       stageEl.replaceChildren();
-      stageEl.className = `stage lay-${layout}`;
+      const isRefStyle = Boolean(refStyle && refStyle.url);
+      stageEl.className = isRefStyle ? "stage style-reference" : `stage lay-${layout}`;
+      stageEl.style.backgroundImage = isRefStyle
+        ? `linear-gradient(${refStyle.tintRgba || "rgba(15,12,35,0.45)"}, ${refStyle.tintRgba || "rgba(15,12,35,0.45)"}), url("${String(refStyle.url).replace(/["\\\n\r]/g, "")}")`
+        : "";
+
       const list = photos.length ? photos : [
         { shape: "polaroid", scale: 100, fx: 50, fy: 50, mx: 25, my: 38, placeholder: "🎂" },
         { shape: "circle", scale: 100, fx: 50, fy: 40, mx: 55, my: 58, placeholder: "🎈" },
         { shape: "arch", scale: 100, fx: 50, fy: 35, mx: 78, my: 35, placeholder: "✨" }
       ];
 
-      if (layout === "garland") {
+      if (!isRefStyle && layout === "garland") {
         const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
         svg.setAttribute("viewBox", "0 0 100 100");
         svg.setAttribute("preserveAspectRatio", "none");
@@ -914,39 +1002,43 @@
         const tile = document.createElement("div");
         tile.className = "mem-tile";
 
-        const refPt = refCoords && refCoords[i];
-        const defaultX = refPt ? refPt.mx : (list.length === 1 ? 50 : 18 + ((i * 64) / Math.max(1, list.length - 1)));
-        const defaultY = refPt ? refPt.my : (layout === "garland"
+        const defaultX = list.length === 1 ? 50 : 18 + ((i * 64) / Math.max(1, list.length - 1));
+        const defaultY = layout === "garland"
           ? 24 + Math.sin((i / Math.max(1, list.length - 1 || 1)) * Math.PI) * 14
-          : 25 + ((i % 3) * 22));
+          : 25 + ((i % 3) * 22);
 
-        const posX = (layout === "manual" || refPt) ? Number(p.mx ?? defaultX) : defaultX;
-        const posY = (layout === "manual" || refPt) ? Number(p.my ?? defaultY) : defaultY;
-        const widthPct = (layout === "manual" || refPt)
+        const posX = layout === "manual" ? Number(p.mx ?? defaultX) : defaultX;
+        const posY = layout === "manual" ? Number(p.my ?? defaultY) : defaultY;
+        const widthPct = layout === "manual"
           ? Math.max(18, Math.min(56, 28 * ((p.scale || 100) / 100)))
           : Math.max(22, Math.min(44, 34 * ((p.scale || 100) / 100)));
 
-        tile.style.width = `${widthPct}%`;
-        tile.style.left = `${posX}%`;
-        tile.style.top = `${posY}%`;
-        const rot = layout === "scrapbook"
-          ? (((i * 7) % 2 === 0 ? 1 : -1) * Math.min(18, (params.scrapRotation || 10) * 0.7))
-          : 0;
-        tile.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
-        tile.style.zIndex = String(i + 1);
+        if (!isRefStyle) {
+          tile.style.width = `${widthPct}%`;
+          tile.style.left = `${posX}%`;
+          tile.style.top = `${posY}%`;
+          const rot = layout === "scrapbook"
+            ? (((i * 7) % 2 === 0 ? 1 : -1) * Math.min(18, (params.scrapRotation || 10) * 0.7))
+            : 0;
+          tile.style.transform = `translate(-50%, -50%) rotate(${rot}deg)`;
+          tile.style.zIndex = String(i + 1);
+        }
 
         const frame = document.createElement("div");
         const wrap = document.createElement("div");
         wrap.className = "mem-photo-wrap";
 
+        const effectivePhoto = isRefStyle && refStyle.shape ? { ...p, shape: p._customShape ? p.shape : refStyle.shape } : p;
+
         if (p.url) {
           const img = document.createElement("img");
           img.src = p.url;
           img.alt = `Memory ${i + 1}`;
-          applyPhotoFraming(frame, img, p);
+          applyPhotoFraming(frame, img, effectivePhoto);
+          if (isRefStyle && refStyle.borderHex) frame.style.outline = `2px solid ${refStyle.borderHex}`;
           wrap.appendChild(img);
         } else {
-          frame.className = `mem-frame shape-${p.shape || "polaroid"}`;
+          frame.className = `mem-frame shape-${effectivePhoto.shape || "polaroid"}`;
           wrap.style.display = "grid";
           wrap.style.placeItems = "center";
           wrap.style.fontSize = "1.8rem";
@@ -957,7 +1049,7 @@
         tile.appendChild(frame);
         stageEl.appendChild(tile);
 
-        if (editable && (layout === "manual" || refPt) && p.id) {
+        if (editable && !isRefStyle && layout === "manual" && p.id) {
           let dragging = false;
           let startX = 0, startY = 0, origX = posX, origY = posY;
           tile.addEventListener("pointerdown", e => {
@@ -985,29 +1077,27 @@
       });
     }
 
+    let cachedRefStyle = null;
     async function syncPreview() {
       const name = state.recipient.trim() || "Birthday Star";
       $("#pv-title").textContent = `Happy Birthday, ${name}! 🎈`;
-      let activeLayout = state.layout;
-      let refCoords = null;
-      if (state.layoutRef && state.layoutRef.url && state.photos.length) {
-        const applied = await applyReferenceArrangementStyle(state.layoutRef.url, state.photos, state.layout);
-        if (applied.coords) {
-          applied.coords.forEach((pt, idx) => {
-            if (state.photos[idx] && typeof state.photos[idx]._refApplied !== "boolean") {
-              state.photos[idx].mx = pt.mx;
-              state.photos[idx].my = pt.my;
-              state.photos[idx]._refApplied = true;
-            }
-          });
-          refCoords = state.photos.map(p => ({ mx: p.mx, my: p.my }));
-          activeLayout = applied.layout;
+
+      let refObj = null;
+      if (state.styleMode === "reference" && state.layoutRef && state.layoutRef.url) {
+        if (!cachedRefStyle || cachedRefStyle.url !== state.layoutRef.url) {
+          const derived = await deriveReferenceStyle(state.layoutRef.url);
+          cachedRefStyle = { url: state.layoutRef.url, ...derived };
         }
+        refObj = cachedRefStyle;
+      } else {
+        cachedRefStyle = null;
       }
-      $("#pv-sub").textContent = state.sender.trim()
-        ? `From ${state.sender.trim()} · ${activeLayout.toUpperCase()} layout`
-        : `${activeLayout.toUpperCase()} layout`;
-      renderStage($("#pv-stage"), state.photos, activeLayout, state.params, true, refCoords);
+
+      $("#pv-sub").textContent = refObj
+        ? `Style from uploaded image · ${refObj.shape}`
+        : (state.sender.trim() ? `From ${state.sender.trim()} · ${state.layout.toUpperCase()} layout` : `${state.layout.toUpperCase()} layout`);
+
+      renderStage($("#pv-stage"), state.photos, state.layout, state.params, true, refObj);
       $("#btn-publish").disabled = !state.recipient.trim();
     }
 
@@ -1061,6 +1151,7 @@
     $("#fm-save").addEventListener("click", () => {
       if (!activeFocalPhoto) return;
       activeFocalPhoto.shape = $("#fm-shape").value;
+      activeFocalPhoto._customShape = true;
       activeFocalPhoto.scale = Number($("#fm-scale").value);
       if (typeof activeFocalPhoto._draftFx === "number") activeFocalPhoto.fx = activeFocalPhoto._draftFx;
       if (typeof activeFocalPhoto._draftFy === "number") activeFocalPhoto.fy = activeFocalPhoto._draftFy;
@@ -1335,6 +1426,7 @@
     function showScene(name) {
       $$(".scene", $("#viewer-frame")).forEach(s => s.classList.toggle("active", s.dataset.scene === name));
       if (sceneStack[sceneStack.length - 1] !== name) sceneStack.push(name);
+      resumeContinuousSongIfWanted();
     }
     function goBack() {
       if (sceneStack.length > 1) sceneStack.pop();
@@ -1348,7 +1440,7 @@
       showScene(map[btn.dataset.sphere] || "hub");
     });
 
-    function loadViewer(payload, mediaObj) {
+    async function loadViewer(payload, mediaObj) {
       viewerData = { payload, media: mediaObj || (payload.media || {}) };
       setTheme(payload.theme);
       if (viewerData.media && viewerData.media.bgImage && viewerData.media.bgImage.url) {
@@ -1368,8 +1460,15 @@
       $("#cake-hint").textContent = "Tap the cake to blow out the candles!";
 
       const photos = (viewerData.media && viewerData.media.photos) || [];
-      renderStage($("#memory-stage"), photos, payload.layout || "scrapbook", payload.params || state.params, false);
-      $("#mem-sub").textContent = photos.length ? `${photos.length} memories in ${payload.layout || "scrapbook"} layout` : "No photos added";
+      let refStyle = null;
+      if (payload.styleMode === "reference" && viewerData.media && viewerData.media.layoutRef && viewerData.media.layoutRef.url) {
+        const d = await deriveReferenceStyle(viewerData.media.layoutRef.url);
+        refStyle = { url: viewerData.media.layoutRef.url, ...d };
+      }
+      renderStage($("#memory-stage"), photos, payload.layout || "scrapbook", payload.params || state.params, false, refStyle);
+      $("#mem-sub").textContent = refStyle
+        ? refStyle.summary
+        : (photos.length ? `${photos.length} memories in ${payload.layout || "scrapbook"} layout` : "No photos added");
 
       const mag = payload.magazine || {};
       const hasCustom = mag.mode === "custom" && ((viewerData.media.customMagPdf && viewerData.media.customMagPdf.url) || (viewerData.media.customMagPages && viewerData.media.customMagPages.length));
@@ -1381,11 +1480,18 @@
 
       const aUrl = viewerData.media && viewerData.media.audio && viewerData.media.audio.url;
       const vUrl = viewerData.media && viewerData.media.video && viewerData.media.video.url;
-      $("#extra-media-sec").hidden = !(aUrl || vUrl);
-      $("#viewer-audio-wrap").hidden = !aUrl;
-      if (aUrl) $("#viewer-audio").src = aUrl;
+      configureContinuousSong(aUrl || "");
+
+      $("#extra-media-sec").hidden = !vUrl;
       $("#viewer-video-wrap").hidden = !vUrl;
-      if (vUrl) $("#viewer-video").src = vUrl;
+      if (vUrl) {
+        $("#viewer-video").src = vUrl;
+        $("#viewer-video").onplay = pauseContinuousSongForMedia;
+        $("#viewer-video").onpause = resumeContinuousSongIfWanted;
+        $("#viewer-video").onended = resumeContinuousSongIfWanted;
+      } else {
+        $("#viewer-video").removeAttribute("src");
+      }
 
       const cpList = $("#coupon-list");
       cpList.replaceChildren();
@@ -1485,7 +1591,7 @@
       const b = e.target.closest("button[data-layout]");
       if (!b) return;
       state.layout = b.dataset.layout;
-      state.photos.forEach(p => { delete p._refApplied; });
+      state.styleMode = "preset";
       $$("#layout-seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
       syncPreview();
     });
@@ -1496,8 +1602,9 @@
       const comp = await compressImage(f, 1000);
       if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
       state.layoutRef = { ...comp, name: f.name };
-      state.photos.forEach(p => { delete p._refApplied; });
-      $("#layout-ref-status").textContent = `Style reference loaded: ${f.name}`;
+      state.styleMode = "reference";
+      cachedRefStyle = null;
+      $("#layout-ref-status").textContent = `Active style from: ${f.name}`;
       $("#layout-ref-img").src = comp.url;
       $("#layout-ref-img").hidden = false;
       $("#btn-rm-layout-ref").hidden = false;
@@ -1506,7 +1613,8 @@
     $("#btn-rm-layout-ref").addEventListener("click", () => {
       if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
       state.layoutRef = null;
-      state.photos.forEach(p => { delete p._refApplied; });
+      state.styleMode = "preset";
+      cachedRefStyle = null;
       $("#in-layout-ref").value = "";
       $("#layout-ref-status").textContent = "No arrangement style image uploaded.";
       $("#layout-ref-img").hidden = true;
@@ -1666,12 +1774,13 @@
         letter: state.letter,
         coupons: state.coupons.filter(Boolean),
         layout: state.layout,
+        styleMode: state.styleMode,
         params: state.params,
         bgDim: state.bgDim,
         magazine: state.magazine
       };
       const mediaObj = {
-        photos: state.photos.map(p => ({ url: p.url, shape: p.shape, scale: p.scale, fx: p.fx, fy: p.fy, mx: p.mx, my: p.my })),
+        photos: state.photos.map(p => ({ url: p.url, shape: p.shape, scale: p.scale, fx: p.fx, fy: p.fy, mx: p.mx, my: p.my, _customShape: p._customShape })),
         audio: state.audioFile ? { url: state.audioFile.url } : null,
         video: state.videoFile ? { url: state.videoFile.url } : null,
         bgImage: state.bgImage ? { url: state.bgImage.url } : null,
@@ -1686,6 +1795,7 @@
     });
 
     $("#preview-exit").addEventListener("click", () => {
+      configureContinuousSong("");
       $("#preview-bar").hidden = true;
       $("#view-recipient").hidden = true;
       $("#view-creator").hidden = false;
@@ -1771,6 +1881,7 @@
           letter: state.letter.trim(),
           coupons: state.coupons.map(c => c.trim()).filter(Boolean),
           layout: state.layout,
+          styleMode: state.styleMode,
           params: state.params,
           bgDim: state.bgDim,
           magazine: {
@@ -1838,6 +1949,7 @@
     $("#btn-rec").addEventListener("click", async () => {
       if (mr && mr.state === "recording") { mr.stop(); return; }
       try {
+        pauseContinuousSongForMedia();
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         chunks = [];
         mr = new MediaRecorder(stream);
@@ -1851,6 +1963,7 @@
           $("#btn-send-rx").hidden = !wishId;
           $("#btn-rec").textContent = "🔁 Record Again";
           $("#rec-status").textContent = `Recorded ${reactionSeconds}s`;
+          resumeContinuousSongIfWanted();
         };
         t0 = Date.now();
         mr.start(1000);
@@ -1858,6 +1971,7 @@
         $("#rec-status").textContent = "Recording...";
       } catch {
         toast("Microphone permission needed");
+        resumeContinuousSongIfWanted();
       }
     });
 
@@ -1915,7 +2029,7 @@
         const res = await fetch(`/api/wish/${encodeURIComponent(wishId)}${k ? `?k=${encodeURIComponent(k)}` : ""}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Not found");
-        loadViewer(data.payload, data.payload.media);
+        await loadViewer(data.payload, data.payload.media);
       } catch (err) {
         $("#hub-title").textContent = "Couldn't open surprise";
         $("#hub-sub").textContent = err.message || "Check the link and try again.";
