@@ -9,13 +9,6 @@ Routes
   POST /api/create                -> validate + store a wish, returns its random id
   GET  /api/wish/<id>             -> the stored wish (add ?k=<owner key> to include the reaction)
   POST /api/wish/<id>/reaction    -> the recipient attaches a recorded reaction
-
-Design notes
-  * Stateless: nothing is kept in memory between requests except a tiny best-effort rate limiter.
-  * No database: each wish is one small JSON file stored in Cloudinary (see the Storage section).
-  * Every text field is validated, length-capped, stripped of control / bidi-override characters and
-    angle brackets. The frontend ALSO renders everything with textContent, so there are two layers.
-  * Media URLs are accepted only if they point at THIS Cloudinary cloud, inside the wishprise/ folder.
 """
 import base64
 import hashlib
@@ -37,9 +30,6 @@ from werkzeug.exceptions import HTTPException
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-# --------------------------------------------------------------------------------------
-# Config (a local .env is read if present; real environment variables always win)
-# --------------------------------------------------------------------------------------
 def _load_dotenv(path):
     try:
         with open(path, encoding="utf-8") as fh:
@@ -55,18 +45,21 @@ def _load_dotenv(path):
 
 _load_dotenv(os.path.join(BASE_DIR, ".env"))
 
-
-def _truthy(v):
-    return str(v or "").strip().lower() in {"1", "true", "yes", "on"}
-
-
 CLOUD_NAME = os.getenv("CLOUDINARY_CLOUD_NAME", "").strip()
 CLOUD_KEY = os.getenv("CLOUDINARY_API_KEY", "").strip()
 CLOUD_SECRET = os.getenv("CLOUDINARY_API_SECRET", "").strip()
 
 MB = 1024 * 1024
-MAX_PHOTOS, MAX_AUDIO, MAX_VIDEO = 15, 1, 1
-BYTE_LIMITS = {"photo": 2 * MB, "bg": 2 * MB, "audio": 5 * MB, "video": 25 * MB, "reaction": 3 * MB}
+MAX_PHOTOS, MAX_AUDIO, MAX_VIDEO, MAX_MAG_PAGES = 15, 1, 1, 12
+BYTE_LIMITS = {
+    "photo": 2 * MB,
+    "bg": 2 * MB,
+    "audio": 5 * MB,
+    "video": 25 * MB,
+    "reaction": 3 * MB,
+    "custom_mag_pdf": 15 * MB,
+    "custom_mag_page": 2 * MB,
+}
 
 # kind -> (Cloudinary resource_type, allowed formats). Cloudinary stores audio under "video".
 UPLOAD_KINDS = {
@@ -75,21 +68,29 @@ UPLOAD_KINDS = {
     "audio": ("video", ("mp3", "m4a", "aac", "wav", "ogg", "opus", "flac", "webm", "mp4")),
     "video": ("video", ("mp4", "mov", "webm", "m4v", "3gp")),
     "reaction": ("video", ("webm", "mp4", "m4a", "ogg", "opus", "wav", "mp3")),
+    "custom_mag_pdf": ("raw", ("pdf",)),
+    "custom_mag_page": ("image", ("webp", "jpg", "jpeg", "png")),
 }
 
 THEMES = {"aurora", "sunset", "ocean", "candy", "midnight", "cyber", "gold", "amethyst", "rose"}
-LAYOUTS = {"orbit", "scrapbook", "garland"}
+LAYOUTS = {"orbit", "scrapbook", "garland", "manual"}
+SHAPES = {"polaroid", "square", "circle", "heart", "arch", "rounded"}
 MAG_STYLES = {"retro", "fashion"}
+MAG_MODES = {"auto", "custom"}
 LOCK_KEYS = ("party", "memories", "message")
-PARAM_RANGES = {  # name: (min, max, default)
-    "orbitRadius": (15, 40, 32), "orbitTilt": (10, 80, 55), "orbitSpeed": (1, 10, 4),
-    "scrapOverlap": (0, 60, 30), "scrapRotation": (0, 25, 10),
-    "garlandDip": (0, 80, 40), "garlandGravity": (0, 100, 50),
+PARAM_RANGES = {
+    "orbitRadius": (15, 40, 32),
+    "orbitTilt": (10, 80, 55),
+    "orbitSpeed": (1, 10, 4),
+    "scrapOverlap": (0, 60, 30),
+    "scrapRotation": (0, 25, 10),
+    "garlandDip": (0, 80, 40),
+    "garlandGravity": (0, 100, 50),
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,16}$")
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 64 * 1024          # JSON bodies only: 64 KB is plenty
+app.config["MAX_CONTENT_LENGTH"] = 96 * 1024
 app.json.ensure_ascii = False
 
 
@@ -101,14 +102,9 @@ def error(status, message):
     return jsonify(error=message), status
 
 
-# --------------------------------------------------------------------------------------
-# Sanitising + validation
-# --------------------------------------------------------------------------------------
-# control chars (keeps \t \n \r), zero-width space, LRM/RLM, bidi overrides/isolates, BOM.
-# ZWJ/ZWNJ (U+200C/D) are KEPT on purpose: emoji sequences and Hindi/Gujarati need them.
-_BAD_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f​‎‏‪-‮⁠⁦-⁩﻿]")
+_BAD_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
 _ANGLES = re.compile(r"[<>]")
-_INLINE_WS = re.compile(r"[ \t ]+")
+_INLINE_WS = re.compile(r"[ \t\xa0]+")
 _MANY_NL = re.compile(r"\n{3,}")
 
 
@@ -119,7 +115,7 @@ def clean_text(value, max_len, *, multiline=False, required=False, field="field"
         raise ValidationError(f"{field} must be text")
     s = unicodedata.normalize("NFC", value)
     s = _BAD_CHARS.sub("", s)
-    s = _ANGLES.sub("", s)                                # no tags, ever
+    s = _ANGLES.sub("", s)
     s = s.replace("\r\n", "\n").replace("\r", "\n")
     if multiline:
         s = "\n".join(_INLINE_WS.sub(" ", line).strip() for line in s.split("\n"))
@@ -178,15 +174,23 @@ def valid_media_item(item, kind, field):
     if not isinstance(item, dict):
         raise ValidationError(f"{field} is invalid")
     url = item.get("url")
-    if not isinstance(url, str) or len(url) > 300 or not _media_url_re(kind).match(url):
+    if not isinstance(url, str) or len(url) > 320 or not _media_url_re(kind).match(url):
         raise ValidationError(f"{field} must be an upload from this site")
     size = clamp_int(item.get("bytes"), 0, 10**9, -1)
     if size < 1 or size > BYTE_LIMITS[kind]:
         raise ValidationError(f"{field} is larger than the {BYTE_LIMITS[kind] // MB} MB limit")
     out = {"url": url, "bytes": size}
-    if kind in ("photo", "bg"):
-        out["w"] = clamp_int(item.get("w"), 1, 4000, 0) or None
-        out["h"] = clamp_int(item.get("h"), 1, 4000, 0) or None
+    if kind in ("photo", "bg", "custom_mag_page"):
+        out["w"] = clamp_int(item.get("w"), 1, 5000, 0) or None
+        out["h"] = clamp_int(item.get("h"), 1, 5000, 0) or None
+    if kind == "photo":
+        shape = item.get("shape")
+        out["shape"] = shape if shape in SHAPES else "polaroid"
+        out["scale"] = clamp_int(item.get("scale"), 60, 160, 100)
+        out["fx"] = clamp_int(item.get("fx"), 0, 100, 50)
+        out["fy"] = clamp_int(item.get("fy"), 0, 100, 50)
+        out["mx"] = clamp_int(item.get("mx"), 5, 95, 50)
+        out["my"] = clamp_int(item.get("my"), 5, 95, 50)
     return out
 
 
@@ -200,14 +204,22 @@ def validate_media(media):
         raise ValidationError("photos is invalid")
     if len(photos) > MAX_PHOTOS:
         raise ValidationError(f"At most {MAX_PHOTOS} photos are allowed")
-    out = {"photos": [valid_media_item(p, "photo", "photo") for p in photos]}
+
+    custom_pages = media.get("customMagPages") or []
+    if not isinstance(custom_pages, list) or len(custom_pages) > MAX_MAG_PAGES:
+        raise ValidationError(f"At most {MAX_MAG_PAGES} custom magazine pages are allowed")
+
+    out = {
+        "photos": [valid_media_item(p, "photo", "photo") for p in photos],
+        "customMagPages": [valid_media_item(pg, "custom_mag_page", "magazine page") for pg in custom_pages],
+        "customMagPdf": valid_media_item(media["customMagPdf"], "custom_mag_pdf", "customMagPdf") if media.get("customMagPdf") else None,
+    }
     for key, kind in (("audio", "audio"), ("video", "video"), ("bgImage", "bg")):
         out[key] = valid_media_item(media[key], kind, key) if media.get(key) else None
     return out
 
 
 def validate_wish(body):
-    """Whitelist-and-rebuild: only known fields survive, each cleaned and range-checked."""
     theme = body.get("theme")
     layout = body.get("layout")
     params_in = body.get("params") if isinstance(body.get("params"), dict) else {}
@@ -243,6 +255,7 @@ def validate_wish(body):
         "bgDim": clamp_int(body.get("bgDim"), 0, 80, 45),
         "magazine": {
             "enabled": mag_in.get("enabled") is True,
+            "mode": mag_in.get("mode") if mag_in.get("mode") in MAG_MODES else "auto",
             "style": mag_in.get("style") if mag_in.get("style") in MAG_STYLES else "retro",
             "title": clean_text(mag_in.get("title"), 60, field="magazine title"),
             "song": clean_text(mag_in.get("song"), 50, field="song"),
@@ -252,14 +265,6 @@ def validate_wish(body):
     }
 
 
-# --------------------------------------------------------------------------------------
-# Storage: small JSON files kept in Cloudinary (no database)
-#   wishprise/data/<id>.json  {"doc": <wish>, "owner_hash": <sha256>}   written once, never changed
-#   wishprise/rx/<id>.json    the recipient's reaction (separate, so a recipient can never touch the wish)
-# Writes are signed server-side with the API secret. Reads of the wish go through the public CDN
-# (immutable, so caching is harmless); the reaction is read through the Admin API so we always get
-# the newest version instead of a stale CDN copy.
-# --------------------------------------------------------------------------------------
 def doc_pid(wish_id):
     return f"wishprise/data/{wish_id}.json"
 
@@ -273,7 +278,6 @@ def dump_doc(doc):
 
 
 def _http_json(url, headers=None):
-    """GET a JSON document. Returns None on 404; raises on any other failure."""
     req = urllib.request.Request(url, headers=headers or {})
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
@@ -285,39 +289,40 @@ def _http_json(url, headers=None):
 
 
 def store_put(public_id, doc, *, overwrite):
-    """Write a JSON file. With overwrite=False returns False if the id already exists."""
     params = {
         "public_id": public_id,
         "overwrite": "true" if overwrite else "false",
         "invalidate": "true",
         "timestamp": int(time.time()),
     }
-    signature = cloudinary_signature(params)               # `file` and `api_key` are never signed
+    signature = cloudinary_signature(params)
     uri = "data:application/json;base64," + base64.b64encode(dump_doc(doc).encode("utf-8")).decode()
     form = dict(params, file=uri, api_key=CLOUD_KEY, signature=signature)
     req = urllib.request.Request(
         f"https://api.cloudinary.com/v1_1/{CLOUD_NAME}/raw/upload",
-        data=urllib.parse.urlencode(form).encode("utf-8"), method="POST")
+        data=urllib.parse.urlencode(form).encode("utf-8"),
+        method="POST",
+    )
     with urllib.request.urlopen(req, timeout=10) as resp:
         result = json.loads(resp.read().decode("utf-8"))
     return not result.get("existing")
 
 
 def store_get(public_id):
-    """Read through the CDN (fine for files that are never rewritten)."""
     return _http_json(f"https://res.cloudinary.com/{CLOUD_NAME}/raw/upload/{public_id}")
 
 
 def store_get_latest(public_id):
-    """Read the newest version of a file that may be rewritten (asks the Admin API for its versioned URL)."""
     try:
         token = base64.b64encode(f"{CLOUD_KEY}:{CLOUD_SECRET}".encode()).decode()
-        info = _http_json(f"https://api.cloudinary.com/v1_1/{CLOUD_NAME}/resources/raw/upload/{public_id}",
-                          {"Authorization": f"Basic {token}"})
+        info = _http_json(
+            f"https://api.cloudinary.com/v1_1/{CLOUD_NAME}/resources/raw/upload/{public_id}",
+            {"Authorization": f"Basic {token}"},
+        )
         if info is None:
             return None
         return _http_json(info["secure_url"])
-    except urllib.error.HTTPError:                          # Admin API limit or hiccup: fall back to the CDN copy
+    except urllib.error.HTTPError:
         return store_get(public_id)
 
 
@@ -328,9 +333,6 @@ def fetch_wish(wish_id):
     return rec["doc"], rec.get("owner_hash", "")
 
 
-# --------------------------------------------------------------------------------------
-# Tiny best-effort rate limiter (per serverless instance; just keeps casual abuse down)
-# --------------------------------------------------------------------------------------
 _hits = {}
 
 
@@ -350,9 +352,6 @@ def rate_limited(bucket, limit, window):
     return False
 
 
-# --------------------------------------------------------------------------------------
-# Cloudinary signed uploads (SHA-1 over the sorted params + API secret, per Cloudinary's spec)
-# --------------------------------------------------------------------------------------
 def cloudinary_ready():
     return bool(CLOUD_NAME and CLOUD_KEY and CLOUD_SECRET)
 
@@ -366,8 +365,8 @@ def sign_one(kind):
     resource, formats = UPLOAD_KINDS[kind]
     prefix = "r_" if kind == "reaction" else ""
     params = {
-        "allowed_formats": ",".join(formats),          # server decides what may be uploaded
-        "public_id": f"wishprise/{prefix}{secrets.token_urlsafe(12)}",   # random, so URLs can't be guessed
+        "allowed_formats": ",".join(formats),
+        "public_id": f"wishprise/{prefix}{secrets.token_urlsafe(12)}",
         "tags": "wishprise",
         "timestamp": int(time.time()),
     }
@@ -393,9 +392,6 @@ def _count(body, key, maximum):
     return v
 
 
-# --------------------------------------------------------------------------------------
-# Routes
-# --------------------------------------------------------------------------------------
 @app.get("/")
 @app.get("/w/<wish_id>")
 def index(wish_id=None):
@@ -411,7 +407,7 @@ def health():
         try:
             store_put("wishprise/data/healthcheck.json", {"ok": True, "t": int(time.time())}, overwrite=True)
             info["store"] = store_get_latest("wishprise/data/healthcheck.json") is not None
-        except Exception as exc:                          # report, never leak details
+        except Exception as exc:
             app.logger.warning("health store check failed: %s", type(exc).__name__)
             info["store"] = False
     return jsonify(info)
@@ -428,7 +424,7 @@ def sign_upload():
         return error(400, "Send a JSON object")
 
     try:
-        if body.get("wish_id") is not None:                              # a recipient attaching a reaction
+        if body.get("wish_id") is not None:
             wish_id = body.get("wish_id")
             if not isinstance(wish_id, str) or not ID_RE.match(wish_id):
                 raise ValidationError("Unknown surprise")
@@ -437,10 +433,14 @@ def sign_upload():
                 return error(404, "Surprise not found")
             plan = ["reaction"]
         else:
-            plan = (["photo"] * _count(body, "images", MAX_PHOTOS)
-                    + ["audio"] * _count(body, "audio", MAX_AUDIO)
-                    + ["video"] * _count(body, "video", MAX_VIDEO)
-                    + ["bg"] * _count(body, "bg", 1))
+            plan = (
+                ["photo"] * _count(body, "images", MAX_PHOTOS)
+                + ["audio"] * _count(body, "audio", MAX_AUDIO)
+                + ["video"] * _count(body, "video", MAX_VIDEO)
+                + ["bg"] * _count(body, "bg", 1)
+                + ["custom_mag_pdf"] * _count(body, "magPdf", 1)
+                + ["custom_mag_page"] * _count(body, "magPages", MAX_MAG_PAGES)
+            )
             if not plan:
                 raise ValidationError("Nothing to upload")
     except ValidationError as exc:
@@ -464,10 +464,9 @@ def create():
     owner_key = secrets.token_urlsafe(16)
     owner_hash = hashlib.sha256(owner_key.encode()).hexdigest()
     for _ in range(5):
-        wish_id = secrets.token_urlsafe(6)                # 48 random bits, not guessable
+        wish_id = secrets.token_urlsafe(6)
         if store_put(doc_pid(wish_id), {"doc": wish, "owner_hash": owner_hash}, overwrite=False):
             return jsonify(id=wish_id, owner_key=owner_key), 201
-        # id already taken: draw another
     return error(500, "Could not create the surprise, please try again")
 
 
@@ -481,7 +480,7 @@ def get_wish(wish_id):
     key = request.args.get("k", "")
     is_owner = bool(key) and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), owner_hash)
     doc.pop("reaction", None)
-    if is_owner:                                          # only the creator may hear the reaction
+    if is_owner:
         reaction = store_get_latest(rx_pid(wish_id))
         if isinstance(reaction, dict):
             doc["reaction"] = reaction
@@ -513,9 +512,6 @@ def add_reaction(wish_id):
     return jsonify(ok=True)
 
 
-# --------------------------------------------------------------------------------------
-# Errors + security headers
-# --------------------------------------------------------------------------------------
 @app.errorhandler(Exception)
 def on_error(exc):
     wants_json = request.path.startswith("/api/")
@@ -527,13 +523,17 @@ def on_error(exc):
 
 CSP = "; ".join([
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",  # index.html is one file with inline JS
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src https://fonts.gstatic.com",
     "img-src 'self' data: blob: https://res.cloudinary.com",
     "media-src 'self' blob: https://res.cloudinary.com",
     "connect-src 'self' blob: data: https://api.cloudinary.com https://res.cloudinary.com",
-    "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+    "frame-src 'self' blob: https://res.cloudinary.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
 ])
 
 
@@ -547,5 +547,5 @@ def secure(resp):
     return resp
 
 
-if __name__ == "__main__":                                 # local dev: python app.py
+if __name__ == "__main__":
     app.run(host="127.0.0.1", port=int(os.getenv("PORT", "5000")), debug=True)
