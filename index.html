@@ -1,0 +1,3281 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="aurora">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b2fd1">
+  <title>Wishprise ✨ – Birthday Surprise Maker</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@600;800&family=Bodoni+Moda:ital,wght@0,500;0,800;1,500;1,700&family=Space+Mono:wght@400;700&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- CDN libraries (used from Phase 3 / Phase 4 onward) -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+
+  <style>
+    /* =====================================================
+       1. DESIGN TOKENS & THEMES
+       Every theme uses a vivid centre colour so the radial
+       gradient never ends in a dead black middle.
+       ===================================================== */
+    :root {
+      --font-body: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      --font-display: 'Playfair Display', Georgia, serif;
+      --radius-lg: 28px;
+      --radius-md: 18px;
+      --radius-sm: 12px;
+      --frame-max: 480px;          /* Pillarbox width */
+      --gutter: 16px;
+      --ease: cubic-bezier(.22, 1, .36, 1);
+    }
+
+    /* Default: Aurora (violet → magenta glow) */
+    html[data-theme="aurora"] {
+      --bg-center: #a855f7;
+      --bg-mid:    #5b2fd1;
+      --bg-edge:   #1e1b6b;
+      --accent:    #ff7ac6;
+      --accent-2:  #ffd166;
+      --text:      #ffffff;
+      --text-soft: rgba(255,255,255,.78);
+      --glass-bg:  rgba(255,255,255,.14);
+      --glass-bg-strong: rgba(255,255,255,.22);
+      --glass-border: rgba(255,255,255,.35);
+      --glass-shadow: 0 10px 40px rgba(20, 8, 80, .35);
+      --input-bg: rgba(255,255,255,.16);
+      --btn-text: #3b1590;
+    }
+    html[data-theme="sunset"] {
+      --bg-center: #ffb36b;
+      --bg-mid:    #ff4f7b;
+      --bg-edge:   #7b2cbf;
+      --accent:    #ffe29a;
+      --accent-2:  #fff;
+      --text:      #ffffff;
+      --text-soft: rgba(255,255,255,.85);
+      --glass-bg:  rgba(255,255,255,.18);
+      --glass-bg-strong: rgba(255,255,255,.28);
+      --glass-border: rgba(255,255,255,.45);
+      --glass-shadow: 0 10px 40px rgba(110, 20, 60, .35);
+      --input-bg: rgba(255,255,255,.2);
+      --btn-text: #8a1c4a;
+    }
+    html[data-theme="ocean"] {
+      --bg-center: #3be8d0;
+      --bg-mid:    #1479d6;
+      --bg-edge:   #12296b;
+      --accent:    #b8fff1;
+      --accent-2:  #ffe66d;
+      --text:      #ffffff;
+      --text-soft: rgba(255,255,255,.82);
+      --glass-bg:  rgba(255,255,255,.14);
+      --glass-bg-strong: rgba(255,255,255,.24);
+      --glass-border: rgba(255,255,255,.4);
+      --glass-shadow: 0 10px 40px rgba(5, 25, 90, .4);
+      --input-bg: rgba(255,255,255,.18);
+      --btn-text: #0b3a8c;
+    }
+    html[data-theme="candy"] {
+      --bg-center: #fff1f8;
+      --bg-mid:    #ffb3dd;
+      --bg-edge:   #b98cff;
+      --accent:    #ff4fa3;
+      --accent-2:  #7c4dff;
+      --text:      #4a1d6b;
+      --text-soft: rgba(74,29,107,.78);
+      --glass-bg:  rgba(255,255,255,.5);
+      --glass-bg-strong: rgba(255,255,255,.7);
+      --glass-border: rgba(255,255,255,.8);
+      --glass-shadow: 0 10px 40px rgba(150, 60, 160, .25);
+      --input-bg: rgba(255,255,255,.65);
+      --btn-text: #ffffff;
+    }
+    html[data-theme="midnight"] {
+      /* "Dark" without a black hole: glowing indigo-teal core */
+      --bg-center: #4f46e5;
+      --bg-mid:    #2b2a8f;
+      --bg-edge:   #141047;
+      --accent:    #5eead4;
+      --accent-2:  #fbbf24;
+      --text:      #f4f3ff;
+      --text-soft: rgba(244,243,255,.78);
+      --glass-bg:  rgba(255,255,255,.1);
+      --glass-bg-strong: rgba(255,255,255,.18);
+      --glass-border: rgba(255,255,255,.28);
+      --glass-shadow: 0 10px 40px rgba(5, 3, 40, .5);
+      --input-bg: rgba(255,255,255,.12);
+      --btn-text: #14104a;
+    }
+
+    /* Themes ported from the earlier studio: bright core, deep edge (no dead black centre) */
+    :root { --bg-dim: .45; }
+    html[data-theme="cyber"] {
+      --bg-center: #38bdf8; --bg-mid: #0e5aa7; --bg-edge: #060913;
+      --accent: #7dd3fc; --accent-2: #e0f2fe;
+      --text: #ffffff; --text-soft: rgba(255,255,255,.82);
+      --glass-bg: rgba(255,255,255,.12); --glass-bg-strong: rgba(255,255,255,.22); --glass-border: rgba(255,255,255,.34);
+      --glass-shadow: 0 10px 40px rgba(2, 10, 40, .5); --input-bg: rgba(255,255,255,.14); --btn-text: #06233f;
+    }
+    html[data-theme="gold"] {
+      --bg-center: #f59e0b; --bg-mid: #7a4f0d; --bg-edge: #070b19;
+      --accent: #fcd34d; --accent-2: #fff3c4;
+      --text: #ffffff; --text-soft: rgba(255,255,255,.86);
+      --glass-bg: rgba(255,255,255,.14); --glass-bg-strong: rgba(255,255,255,.24); --glass-border: rgba(255,236,170,.42);
+      --glass-shadow: 0 10px 40px rgba(30, 15, 0, .5); --input-bg: rgba(255,255,255,.16); --btn-text: #3a2200;
+    }
+    html[data-theme="amethyst"] {
+      --bg-center: #c084fc; --bg-mid: #6b3fa0; --bg-edge: #11071a;
+      --accent: #f0abfc; --accent-2: #ffe4a8;
+      --text: #ffffff; --text-soft: rgba(255,255,255,.82);
+      --glass-bg: rgba(255,255,255,.13); --glass-bg-strong: rgba(255,255,255,.23); --glass-border: rgba(255,255,255,.36);
+      --glass-shadow: 0 10px 40px rgba(25, 5, 45, .5); --input-bg: rgba(255,255,255,.15); --btn-text: #3b0f66;
+    }
+    html[data-theme="rose"] {
+      --bg-center: #fb7185; --bg-mid: #8f2f4e; --bg-edge: #140510;
+      --accent: #fecdd3; --accent-2: #ffd1a8;
+      --text: #ffffff; --text-soft: rgba(255,255,255,.84);
+      --glass-bg: rgba(255,255,255,.14); --glass-bg-strong: rgba(255,255,255,.24); --glass-border: rgba(255,255,255,.4);
+      --glass-shadow: 0 10px 40px rgba(40, 5, 25, .5); --input-bg: rgba(255,255,255,.16); --btn-text: #7a0f33;
+    }
+
+    /* =====================================================
+       2. BASE
+       ===================================================== */
+    *, *::before, *::after { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-body);
+      color: var(--text);
+      background: var(--bg-edge);      /* fallback behind the ambient layer */
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    [hidden] { display: none !important; }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    h1, h2, h3 { margin: 0; line-height: 1.2; }
+    p { margin: 0; }
+
+    /* =====================================================
+       3. AMBIENT BACKGROUND (fills the pillarbox gutters)
+       A blurred, oversized copy of the theme gradient plus
+       soft drifting blobs.
+       ===================================================== */
+    .ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .ambient::before {
+      content: "";
+      position: absolute;
+      inset: -15%;
+      background:
+        radial-gradient(circle at 50% 40%, var(--bg-center) 0%, var(--bg-mid) 52%, var(--bg-edge) 100%);
+      filter: blur(40px) saturate(1.25);
+    }
+    .ambient .blob {
+      position: absolute;
+      width: 46vmax;
+      height: 46vmax;
+      border-radius: 50%;
+      filter: blur(70px);
+      opacity: .45;
+      animation: blob-drift 26s ease-in-out infinite alternate;
+    }
+    .ambient .blob.b1 { background: var(--accent);   top: -12vmax; left: -10vmax; }
+    .ambient .blob.b2 { background: var(--accent-2); bottom: -14vmax; right: -12vmax; animation-delay: -9s; opacity: .35; }
+    .ambient .blob.b3 { background: var(--bg-center); top: 30%; left: 55%; animation-delay: -17s; opacity: .4; }
+
+    @keyframes blob-drift {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(6vmax, 5vmax, 0) scale(1.15); }
+    }
+
+    /* =====================================================
+       4. THE PILLARBOX FRAME
+       Mobile: 100% width. Desktop/tablet: centred column,
+       max 480px. Everything absolutely-positioned later
+       (Scrapbook, Orbit, Garlands) lives inside this frame,
+       so layout fidelity is identical on every device.
+       ===================================================== */
+    .app-frame {
+      position: relative;
+      width: 100%;
+      max-width: var(--frame-max);
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      overflow: hidden;
+      isolation: isolate;
+      container-type: inline-size;   /* lets later phases size things with cqw units */
+      container-name: frame;
+      background:
+        radial-gradient(circle at 50% 32%, var(--bg-center) 0%, var(--bg-mid) 55%, var(--bg-edge) 100%);
+    }
+    @media (min-width: 481px) {
+      .app-frame {
+        box-shadow:
+          0 0 0 1px var(--glass-border),
+          0 30px 90px rgba(10, 5, 50, .45);
+      }
+    }
+    /* soft sparkle layer inside every frame for depth */
+    .app-frame::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255,255,255,.22) 0, transparent 38%),
+        radial-gradient(circle at 85% 78%, rgba(255,255,255,.16) 0, transparent 42%);
+      pointer-events: none;
+    }
+
+    /* =====================================================
+       5. GLASSMORPHISM
+       ===================================================== */
+    .glass {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--glass-shadow);
+      -webkit-backdrop-filter: blur(18px) saturate(1.4);
+      backdrop-filter: blur(18px) saturate(1.4);
+    }
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--glass-shadow);
+      -webkit-backdrop-filter: blur(24px) saturate(1.5);
+      backdrop-filter: blur(24px) saturate(1.5);
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5em;
+      padding: .8em 1.4em;
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      background: var(--glass-bg);
+      font-weight: 600;
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      transition: transform .25s var(--ease), box-shadow .25s var(--ease), background .25s;
+    }
+    .btn:hover  { transform: translateY(-2px); background: var(--glass-bg-strong); }
+    .btn:active { transform: translateY(0) scale(.97); }
+    .btn-primary {
+      border-color: transparent;
+      color: var(--btn-text);
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+    .btn-block { width: 100%; }
+
+    /* Form controls (base look – fields are added in Phase 2) */
+    .field { display: grid; gap: .4rem; }
+    .field > label { font-size: .85rem; font-weight: 600; color: var(--text-soft); }
+    .input, .textarea, .select {
+      width: 100%;
+      padding: .75em 1em;
+      border: 1px solid var(--glass-border);
+      border-radius: var(--radius-sm);
+      background: var(--input-bg);
+      outline: none;
+      transition: box-shadow .2s, border-color .2s;
+    }
+    .input::placeholder, .textarea::placeholder { color: var(--text-soft); opacity: .7; }
+    .input:focus, .textarea:focus, .select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent);
+    }
+
+    /* =====================================================
+       6. CREATOR STUDIO (split-screen)
+       < 960px : single column (form only)
+       ≥ 960px : left = inputs, right = sticky phone mockup
+       ===================================================== */
+    .studio { min-height: 100dvh; }
+    .studio-left  { padding: 20px var(--gutter) 90px; }
+    .studio-right { display: none; }
+
+    .studio-inner { width: 100%; max-width: 560px; margin: 0 auto; display: grid; gap: 16px; }
+
+    .brand { display: flex; align-items: center; gap: .6rem; padding: 6px 2px 10px; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 14px;
+      display: grid; place-items: center; font-size: 1.4rem;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent));
+      box-shadow: 0 8px 20px rgba(0,0,0,.25);
+    }
+    .brand h1 { font-family: var(--font-display); font-size: 1.6rem; }
+    .brand small { display: block; font-size: .78rem; color: var(--text-soft); font-weight: 400; font-family: var(--font-body); }
+
+    .card { padding: 18px; }
+    .card > h2 { font-size: 1.05rem; margin-bottom: 4px; }
+    .card > .hint { font-size: .82rem; color: var(--text-soft); margin-bottom: 14px; }
+    .placeholder-note {
+      font-size: .8rem; color: var(--text-soft); text-align: center;
+      padding: 14px; border: 1.5px dashed var(--glass-border); border-radius: var(--radius-sm);
+    }
+
+    /* Theme picker (functional in Phase 1 so you can preview all themes) */
+    .theme-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+    .theme-swatch {
+      aspect-ratio: 1; border-radius: 16px; border: 2px solid transparent;
+      transition: transform .2s var(--ease), border-color .2s;
+      position: relative;
+    }
+    .theme-swatch:hover { transform: translateY(-2px) scale(1.05); }
+    .theme-swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+    .theme-swatch[data-t="aurora"]   { background: radial-gradient(circle at 50% 35%, #a855f7, #5b2fd1 55%, #1e1b6b); }
+    .theme-swatch[data-t="sunset"]   { background: radial-gradient(circle at 50% 35%, #ffb36b, #ff4f7b 55%, #7b2cbf); }
+    .theme-swatch[data-t="ocean"]    { background: radial-gradient(circle at 50% 35%, #3be8d0, #1479d6 55%, #12296b); }
+    .theme-swatch[data-t="candy"]    { background: radial-gradient(circle at 50% 35%, #fff1f8, #ffb3dd 55%, #b98cff); }
+    .theme-swatch[data-t="midnight"] { background: radial-gradient(circle at 50% 35%, #4f46e5, #2b2a8f 55%, #141047); }
+    .theme-swatch[data-t="cyber"]    { background: radial-gradient(circle at 50% 35%, #38bdf8, #0e5aa7 55%, #060913); }
+    .theme-swatch[data-t="gold"]     { background: radial-gradient(circle at 50% 35%, #f59e0b, #7a4f0d 55%, #070b19); }
+    .theme-swatch[data-t="amethyst"] { background: radial-gradient(circle at 50% 35%, #c084fc, #6b3fa0 55%, #11071a); }
+    .theme-swatch[data-t="rose"]     { background: radial-gradient(circle at 50% 35%, #fb7185, #8f2f4e 55%, #140510); }
+    .bg-image-swatch {
+      width: 100%; aspect-ratio: 1; border-radius: 16px; border: 2px dashed var(--glass-border);
+      background: var(--glass-bg); display: grid; place-items: center; font-size: 1.4rem;
+      transition: transform .2s var(--ease), border-color .2s;
+    }
+    .bg-image-swatch:hover { transform: translateY(-2px) scale(1.05); }
+    .bg-image-swatch[aria-pressed="true"] { border: 2px solid #fff; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+    .theme-label { font-size: .68rem; text-align: center; margin-top: 4px; color: var(--text-soft); }
+
+    .sticky-actions {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+      display: flex; justify-content: center;
+      background: linear-gradient(to top, rgba(0,0,0,.25), transparent);
+      pointer-events: none;
+    }
+    .sticky-actions .btn { pointer-events: auto; }
+
+    @media (min-width: 960px) {
+      .studio {
+        display: grid;
+        grid-template-columns: minmax(420px, 1fr) minmax(420px, 1fr);
+        height: 100dvh;
+      }
+      .studio-left { overflow-y: auto; padding: 28px 32px 110px; }
+      .studio-right {
+        display: flex; align-items: center; justify-content: center;
+        position: sticky; top: 0; height: 100dvh; padding: 24px;
+      }
+      .sticky-actions { right: 50%; }   /* keep action bar over the left panel only */
+    }
+
+    /* Phone mockup (right panel). Holds a real .app-frame so what you
+       see here is the same pillarboxed layout recipients get. */
+    .phone {
+      width: 360px;
+      height: min(740px, calc(100dvh - 48px));
+      border-radius: 46px;
+      padding: 10px;
+      background: #14121f;
+      box-shadow: 0 0 0 2px rgba(255,255,255,.18), 0 40px 80px rgba(10,5,50,.55);
+      position: relative;
+    }
+    .phone::before { /* notch */
+      content: ""; position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      width: 110px; height: 24px; border-radius: 0 0 16px 16px; background: #14121f; z-index: 5;
+    }
+    .phone-screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; position: relative; }
+    .phone-screen .app-frame {
+      min-height: 0; height: 100%; max-width: none; box-shadow: none;
+      overflow-y: auto; overflow-x: hidden;
+      scrollbar-width: none;
+    }
+    .phone-screen .app-frame::-webkit-scrollbar { display: none; }
+
+    /* =====================================================
+       6b. PHASE 2 · CREATOR FORMS, UPLOADERS, SLIDERS, LIVE PREVIEW
+       ===================================================== */
+    html[data-theme="candy"] { color-scheme: light; }
+    html:not([data-theme="candy"]) { color-scheme: dark; }
+
+    .stack  { display: grid; gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 420px) { .grid-2 { grid-template-columns: 1fr; } }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .char-count { font-size: .72rem; color: var(--text-soft); text-align: right; }
+    .sep { border: 0; border-top: 1px solid var(--glass-border); margin: 4px 0; width: 100%; }
+    .textarea { resize: vertical; min-height: 120px; line-height: 1.5; }
+
+    .counter {
+      font-size: .78rem; font-weight: 600; padding: .2em .75em; border-radius: 999px;
+      background: var(--glass-bg-strong); border: 1px solid var(--glass-border);
+    }
+    .counter.full { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--btn-text); border-color: transparent; }
+
+    /* Dropzones */
+    .dropzone {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      border: 1.5px dashed var(--glass-border); border-radius: var(--radius-md);
+      background: var(--glass-bg); cursor: pointer; font-size: .9rem;
+      transition: background .2s, border-color .2s, transform .2s var(--ease);
+    }
+    .dropzone:hover, .dropzone.drag { background: var(--glass-bg-strong); border-color: var(--accent); transform: translateY(-1px); }
+    .dropzone[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+    .dz-icon { font-size: 1.6rem; }
+
+    /* Photo thumbnails */
+    .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid var(--glass-border); background: var(--glass-bg); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb .rm {
+      position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; border-radius: 50%;
+      border: 0; background: rgba(0,0,0,.62); color: #fff; font-size: 16px; line-height: 1; display: grid; place-items: center;
+    }
+    .thumb .badge {
+      position: absolute; left: 4px; bottom: 4px; font-size: .6rem; padding: .1em .5em; border-radius: 999px;
+      background: rgba(0,0,0,.55); color: #fff;
+    }
+    .status-line { font-size: .78rem; color: var(--text-soft); min-height: 1.2em; margin: 0; }
+
+    /* Audio / video items */
+    .media-item { padding: 12px; display: grid; gap: 10px; }
+    .media-item audio, .media-item video { width: 100%; border-radius: 12px; max-height: 220px; background: rgba(0,0,0,.25); }
+    .media-meta { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; }
+    .media-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+    .media-size { color: var(--text-soft); flex-shrink: 0; }
+    .rm-btn { padding: .45em 1em; font-size: .8rem; justify-self: end; }
+
+    /* Presets + layout switch */
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      padding: .55em 1em; border-radius: 999px; font-size: .82rem; font-weight: 600;
+      border: 1px solid var(--glass-border); background: var(--glass-bg);
+      transition: transform .2s var(--ease), background .2s;
+    }
+    .chip:hover { transform: translateY(-2px); background: var(--glass-bg-strong); }
+    .segmented { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 999px; background: var(--glass-bg); border: 1px solid var(--glass-border); }
+    .segmented button { border: 0; border-radius: 999px; padding: .6em .4em; background: transparent; font-weight: 600; font-size: .84rem; transition: background .2s; }
+    .segmented button[aria-pressed="true"] { background: linear-gradient(135deg, var(--accent-2), var(--accent)); color: var(--btn-text); }
+
+    details.adv { border: 1px solid var(--glass-border); border-radius: var(--radius-md); padding: 12px 14px; background: var(--glass-bg); }
+    details.adv > summary { cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; }
+    details.adv > summary::-webkit-details-marker { display: none; }
+    details.adv[open] > summary { margin-bottom: 12px; }
+    .slider-group { display: grid; gap: 14px; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: .82rem; font-weight: 600; color: var(--text-soft); margin-bottom: 4px; }
+    .slider-row output { color: var(--text); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
+
+    /* Unlock boxes */
+    .lock-box { padding: 12px 14px; }
+    .lock-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .lock-head label { font-weight: 600; display: flex; align-items: center; gap: .5rem; }
+    .lock-box .stack { margin-top: 12px; }
+    .switch { width: 44px; height: 26px; accent-color: var(--accent); }
+
+    /* Live preview (right-hand mockup) */
+    .pv-spheres { display: flex; justify-content: center; gap: 14px; margin-top: 14px; }
+    .pv-sphere {
+      position: relative; width: 56px; height: 56px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 1.5rem;
+      background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.65), var(--glass-bg-strong) 55%, var(--glass-bg));
+      border: 1px solid var(--glass-border); box-shadow: 0 8px 22px rgba(0,0,0,.25), inset 0 0 14px rgba(255,255,255,.25);
+    }
+    .pv-sphere .lock { position: absolute; right: -4px; bottom: -4px; font-size: .8rem; }
+    .pv-stage { margin-top: 14px; background: var(--glass-bg); border: 1px solid var(--glass-border); flex-shrink: 0; }
+    .pv-tile {
+      position: absolute; aspect-ratio: 1; border-radius: 10px; overflow: hidden;
+      border: 2px solid #fff; background: var(--glass-bg-strong);
+      box-shadow: 0 6px 16px rgba(0,0,0,.3);
+      display: grid; place-items: center; font-size: 1.4rem;
+      transform: translate(-50%, -50%);
+      will-change: transform, left, top;
+    }
+    .pv-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pv-strings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .pv-strings path { fill: none; stroke: rgba(255,255,255,.85); stroke-width: .6; stroke-linecap: round; }
+
+    /* =====================================================
+       7. RECIPIENT VIEWER (scenes live inside the frame)
+       ===================================================== */
+    .viewer .app-frame { display: flex; flex-direction: column; }
+    .scene {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      padding: calc(20px + env(safe-area-inset-top)) var(--gutter) calc(24px + env(safe-area-inset-bottom));
+      position: relative;
+      animation: scene-in .5s var(--ease) both;
+    }
+    .scene.active { display: flex; }
+    @keyframes scene-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+    .scene-header { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-bottom: 8px; }
+    .back-btn { padding: .5em 1em; font-size: .85rem; }
+    .scene-title { font-family: var(--font-display); font-size: 1.5rem; text-align: center; }
+    .scene-sub   { text-align: center; color: var(--text-soft); font-size: .9rem; margin-top: 6px; }
+
+    /* Hub placeholders (spheres are built in Phase 3) */
+    .hub-spheres { flex: 1; display: grid; place-items: center; min-height: 360px; position: relative; }
+
+    /* Layout stage containers (Orbit / Scrapbook / Garland – Phase 4).
+       position:relative so children can be absolutely positioned
+       in % / cqw units. */
+    .stage { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-md); }
+
+    /* =====================================================
+       7b. PHASE 3 · PHOTO BACKGROUND, HUB, CAKE, MESSAGE, MODAL
+       ===================================================== */
+    @keyframes levitate     { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+    @keyframes sphere-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -18px; } }
+    @keyframes orb-glow     { 0%, 100% { opacity: .55; scale: 1; } 50% { opacity: .95; scale: 1.12; } }
+    @keyframes orb-pop      { 0% { scale: 1; } 40% { scale: 1.22; } 100% { scale: 1; } }
+    @keyframes shake        { 10%, 90% { translate: -2px 0; } 20%, 80% { translate: 4px 0; } 30%, 50%, 70% { translate: -6px 0; } 40%, 60% { translate: 6px 0; } }
+    @keyframes flicker      { 0%, 100% { transform: scale(1, 1) rotate(-1.5deg); } 25% { transform: scale(.93, 1.08) rotate(1.5deg); } 50% { transform: scale(1.06, .95) rotate(-1deg); } 75% { transform: scale(.96, 1.05) rotate(2deg); } }
+    @keyframes smoke-rise   { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: .7; } 100% { opacity: 0; transform: translateY(-46px) scale(2.2); } }
+    @keyframes blink        { 50% { opacity: 0; } }
+
+    /* Primary buttons levitate continuously (uses `translate`, so hover/press transforms still work) */
+    .btn-primary { animation: levitate 3.4s ease-in-out infinite; }
+    .btn-primary:hover { animation-play-state: paused; }
+    .scene-title, .scene-sub { text-shadow: 0 2px 12px rgba(0,0,0,.28); }
+
+    /* Photo background (replaces the theme gradient; theme still supplies text/glass colours) */
+    html[data-bg="image"] .app-frame {
+      background:
+        linear-gradient(rgba(8,4,30,var(--bg-dim)), rgba(8,4,30,var(--bg-dim))),
+        var(--bg-image) center / cover no-repeat;
+    }
+    html[data-bg="image"] .ambient::before {
+      background: var(--bg-image) center / cover no-repeat;
+      filter: blur(40px) saturate(1.2) brightness(.75);
+    }
+
+    /* ---- Hub: 3 floating glass spheres ---- */
+    .hub-spheres { display: block; position: relative; flex: 1; min-height: 430px; }
+    .sphere {
+      position: absolute; width: 124px; display: grid; justify-items: center; gap: 10px;
+      background: none; border: 0; padding: 0; color: var(--text);
+      animation: sphere-float 6s ease-in-out infinite;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sphere.s1 { top: 2%;  left: calc(50% - 62px); }
+    .sphere.s2 { top: 50%; left: 4%;  animation-duration: 7s;   animation-delay: -2.2s; }
+    .sphere.s3 { top: 50%; right: 4%; animation-duration: 5.4s; animation-delay: -3.6s; }
+    .orb {
+      position: relative; isolation: isolate; width: 112px; height: 112px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 30% 25%, rgba(255,255,255,.9) 0, rgba(255,255,255,.35) 18%, var(--glass-bg-strong) 45%, var(--glass-bg) 75%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 14px 40px rgba(0,0,0,.28), 0 0 38px color-mix(in srgb, var(--accent) 55%, transparent),
+                  inset 0 -14px 28px rgba(255,255,255,.18), inset 0 10px 20px rgba(255,255,255,.35);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      transition: scale .25s var(--ease);
+    }
+    .orb::before {
+      content: ""; position: absolute; inset: -16px; border-radius: 50%; z-index: -1;
+      background: radial-gradient(circle, color-mix(in srgb, var(--accent) 60%, transparent), transparent 68%);
+      animation: orb-glow 3.2s ease-in-out infinite;
+    }
+    .orb .emoji { font-size: 2.9rem; filter: drop-shadow(0 4px 8px rgba(0,0,0,.25)); }
+    .sphere:hover .orb, .sphere:focus-visible .orb { scale: 1.07; }
+    .sphere:active .orb { scale: .95; }
+    .sphere:focus-visible { outline: none; }
+    .sphere:focus-visible .orb { outline: 3px solid var(--accent-2); outline-offset: 5px; }
+    .s-label { font-weight: 600; font-size: .92rem; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+    .lock-badge { position: absolute; top: 2px; right: 2px; font-size: 1.15rem; z-index: 2; filter: drop-shadow(0 2px 4px rgba(0,0,0,.4)); }
+    .sphere.locked .orb { filter: saturate(.75) brightness(.95); }
+    .sphere.unlocked .orb { animation: orb-pop .6s var(--ease); }
+
+    /* ---- Cake scene ---- */
+    .cake-root { display: grid; justify-items: center; gap: 14px; padding-top: 6px; }
+    .cake-btn { background: none; border: 0; padding: 0; width: min(72cqw, 320px); -webkit-tap-highlight-color: transparent; }
+    .cake-btn svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 18px 24px rgba(0,0,0,.3)); }
+    .cake-btn:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 6px; border-radius: 24px; }
+    .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker .7s ease-in-out infinite; }
+    .flame-glow { fill: rgba(255,200,90,.35); transition: opacity .3s; }
+    #cake-svg.out .flame { animation: none; opacity: 0; transform: scale(.2); transition: opacity .35s, transform .35s; }
+    #cake-svg.out .flame-glow { opacity: 0; }
+    .smoke circle { fill: rgba(255,255,255,.75); opacity: 0; }
+    #cake-svg.out .smoke circle { animation: smoke-rise 1.8s ease-out forwards; }
+    .age-reveal { width: 100%; display: grid; gap: 12px; justify-items: center; text-align: center; animation: scene-in .6s var(--ease) both; }
+    .age-big b {
+      display: block; font-family: var(--font-display); font-size: 4.4rem; line-height: 1;
+      background: linear-gradient(135deg, var(--accent-2), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .age-big small { font-size: .95rem; color: var(--text-soft); }
+    .odo-grid { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+    .odo-cell { display: grid; gap: 2px; padding: 10px 4px; border-radius: var(--radius-sm); background: var(--glass-bg); }
+    .odo-cell b { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+    .odo-cell span { font-size: .68rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-soft); }
+    .odo-total { font-size: .88rem; color: var(--text-soft); }
+
+    /* ---- Message scene ---- */
+    .message-root { display: grid; gap: 18px; padding-top: 6px; }
+    .envelope-wrap { display: grid; place-items: center; min-height: 300px; }
+    .envelope { background: none; border: 0; display: grid; justify-items: center; gap: 12px; color: var(--text); animation: sphere-float 4.6s ease-in-out infinite; }
+    .env-emoji { font-size: 6rem; filter: drop-shadow(0 14px 22px rgba(0,0,0,.35)); }
+    .env-text { font-weight: 600; padding: .5em 1.2em; border-radius: 999px; background: var(--glass-bg-strong); border: 1px solid var(--glass-border); }
+    .letter { padding: 22px 20px; animation: scene-in .6s var(--ease) both; }
+    .letter.typing { cursor: pointer; }
+    .letter-to { font-family: var(--font-display); font-size: 1.3rem; margin-bottom: 10px; }
+    .letter-body { white-space: pre-wrap; line-height: 1.7; min-height: 3em; overflow-wrap: anywhere; }
+    .letter.typing .letter-body::after { content: "▍"; animation: blink 1s steps(2) infinite; }
+    .letter-from { margin-top: 14px; text-align: right; font-family: var(--font-display); font-style: italic; color: var(--text-soft); }
+    .coupons > h3, .recorder > h3 { font-size: 1.05rem; margin-bottom: 10px; }
+    .coupon-list { display: grid; gap: 12px; }
+    .coupon { position: relative; height: 88px; border-radius: var(--radius-md); overflow: hidden; border: 2px dashed var(--glass-border); background: var(--glass-bg-strong); }
+    .coupon-prize { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 16px; text-align: center; font-weight: 700; font-size: .95rem; }
+    .coupon-icon { font-size: 1.8rem; }
+    .coupon canvas { position: absolute; inset: 0; touch-action: none; cursor: grab; transition: opacity .6s; }
+    .coupon canvas.done { opacity: 0; pointer-events: none; }
+    .recorder { padding: 16px; display: grid; gap: 10px; }
+    .recorder audio { width: 100%; }
+    .rec-live { animation: orb-glow 1.2s ease-in-out infinite; }
+
+    /* ---- Unlock modal (outside the frame, so it always centres on screen) ---- */
+    .modal-layer {
+      position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 20px;
+      background: rgba(10,5,40,.55); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    .modal { width: 100%; max-width: 380px; padding: 24px 20px; display: grid; gap: 12px; text-align: center; }
+    .modal.shake { animation: shake .5s; }
+    .um-icon { font-size: 2.4rem; }
+    .um-q { font-size: 1.05rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+    .um-err { color: var(--accent-2); font-weight: 600; }
+    .um-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* =====================================================
+       7c. PHASE 4 · MEMORY LAYOUTS, LIGHTBOX, MAGAZINE UI
+       ===================================================== */
+    .stage { touch-action: pan-y; -webkit-user-select: none; user-select: none; flex-shrink: 0; }
+    #memory-stage { margin: 12px 0; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
+    #mem-hint { margin-bottom: 2px; }
+    #mem-mag-btn { margin-bottom: 6px; }
+
+    .mem-tile { position: absolute; left: 0; top: 0; will-change: transform; outline: none; -webkit-tap-highlight-color: transparent; }
+    .mem-tile[role="button"] { cursor: pointer; }
+    .mem-tile:focus-visible .frame { outline: 3px solid var(--accent-2); outline-offset: 3px; }
+    .frame { position: relative; background: #fff; box-shadow: 0 8px 22px rgba(0,0,0,.32); transition: box-shadow .2s, scale .2s var(--ease); }
+    .frame .ph { position: absolute; overflow: hidden; display: block; }
+    .frame .ph img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+    .frame.emoji .ph { display: grid; place-items: center; font-size: 2rem; background: linear-gradient(135deg, var(--glass-bg-strong), var(--glass-bg)); }
+
+    /* 3D orbit */
+    .lay-orbit .frame { aspect-ratio: 4 / 5; border-radius: 14px; }
+    .lay-orbit .frame .ph { inset: 4px; border-radius: 10px; }
+    .orbit-core {
+      position: absolute; left: 50%; top: 50%; width: 92px; height: 92px; margin: -46px 0 0 -46px; border-radius: 50%;
+      display: grid; place-items: center; font-size: 2.1rem; pointer-events: none;
+      background: radial-gradient(circle, rgba(255,255,255,.8), color-mix(in srgb, var(--accent) 55%, transparent) 55%, transparent 72%);
+      animation: orb-glow 3.2s ease-in-out infinite;
+    }
+
+    /* scrapbook */
+    .lay-scrapbook .mem-tile { touch-action: none; cursor: grab; }
+    .lay-scrapbook .mem-tile.dragging { cursor: grabbing; }
+    .lay-scrapbook .frame { aspect-ratio: 5 / 6; border-radius: 3px; }
+    .lay-scrapbook .frame .ph { inset: 6% 6% 22% 6%; }
+    .lay-scrapbook .frame::before {
+      content: ""; position: absolute; top: -9px; left: 50%; width: 38%; height: 18px; margin-left: -19%;
+      background: rgba(255,226,140,.82); transform: rotate(-3deg); box-shadow: 0 1px 3px rgba(0,0,0,.2); z-index: 2;
+    }
+    .lay-scrapbook .mem-tile.dragging .frame { box-shadow: 0 20px 34px rgba(0,0,0,.45); scale: 1.05; }
+
+    /* garland */
+    .lay-garland .mem-tile { transform-origin: 50% 0; }
+    .lay-garland .sway { transform-origin: 50% 0; animation: garland-sway 3.2s ease-in-out infinite alternate; animation-delay: var(--d, 0s); }
+    .lay-garland .frame { aspect-ratio: 4 / 5; border-radius: 4px; margin-top: 12px; }
+    .lay-garland .frame .ph { inset: 5% 5% 14% 5%; }
+    .peg { position: absolute; top: -16px; left: 50%; width: 11px; height: 26px; margin-left: -5px; border-radius: 3px; z-index: 2;
+      background: linear-gradient(90deg, #d09a56, #a96a2b); box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+    .mem-strings { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .mem-strings path { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 2; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+    @keyframes garland-sway { from { transform: rotate(calc(var(--sway, 3deg) * -1)); } to { transform: rotate(var(--sway, 3deg)); } }
+    @media (prefers-reduced-motion: reduce) { .lay-garland .sway { animation: none; } }
+
+    /* lightbox */
+    .lightbox { position: fixed; inset: 0; z-index: 260; display: grid; place-items: center; padding: 20px;
+      background: rgba(8,4,30,.88); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .lightbox img { max-width: 100%; max-height: 84dvh; border: 6px solid #fff; border-radius: 14px; background: #fff; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+    .lb-close { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; padding: 0; font-size: 1.3rem; }
+
+    /* magazine controls (creator) + preview + progress */
+    .segmented.two { grid-template-columns: 1fr 1fr; }
+    .mag-style-note { font-size: .78rem; color: var(--text-soft); margin: 0; }
+    .mag-layer { position: fixed; inset: 0; z-index: 240; display: grid; grid-template-rows: auto 1fr; background: rgba(10,5,40,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+    .mag-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+    .mag-bar h3 { font-size: 1rem; }
+    .mag-bar .btn { padding: .5em 1em; font-size: .85rem; }
+    .pages-scroll { overflow: auto; padding: 8px 14px 40px; display: grid; justify-content: center; gap: 18px; align-content: start; }
+    .page-wrap { position: relative; overflow: hidden; border-radius: 4px; box-shadow: 0 16px 40px rgba(0,0,0,.45); background: #fff; }
+    .page-wrap .a4-page { position: absolute; left: 0; top: 0; }
+    .progress-layer { position: fixed; inset: 0; z-index: 280; display: grid; place-items: center; padding: 20px; background: rgba(10,5,40,.6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+    .progress-card { width: 100%; max-width: 360px; padding: 22px 20px; display: grid; gap: 12px; text-align: center; }
+    .bar { height: 10px; border-radius: 99px; background: var(--glass-bg); overflow: hidden; border: 1px solid var(--glass-border); }
+    .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transition: width .25s; }
+
+    /* =====================================================
+       8b. MAGAZINE PAGES (A4 · 794 × 1123 px)
+       Built for html2canvas: absolute boxes, background-image
+       photos (no object-fit), no gradient text / columns / filters.
+       ===================================================== */
+    .a4-page * { box-sizing: border-box; }
+    .a4-page div, .a4-page span, .a4-page i, .a4-page b { position: absolute; }
+    .a4-page i, .a4-page b { display: block; font-style: normal; }
+    .a4-page span.mg-drop, .a4-page span.mg-in { position: static; }
+    .mg-photo { background-size: cover; background-position: center; background-repeat: no-repeat; background-color: #d8cfe6; }
+    .mg-photo.ph-empty { display: flex; align-items: center; justify-content: center; font-size: 70px; background: linear-gradient(135deg, #f3b6d4, #b9a2ff); }
+    .mg-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .mg-drop { float: left; }
+
+    /* ---------- RETRO / INDIE ---------- */
+    .a4-page.mag-retro { background: #f2e8d3; color: #2b2118; font-family: 'Space Mono', ui-monospace, monospace; }
+    .mag-retro .mg-frame { left: 22px; top: 22px; width: 750px; height: 1079px; border: 2px solid #2b2118; }
+    .mag-retro .mg-run { left: 56px; top: 44px; width: 682px; height: 30px; border-bottom: 2px solid #2b2118; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+    .mag-retro .mg-run .r { right: 0; top: 0; }
+    .mag-retro .mg-pageno { left: 357px; top: 1052px; width: 80px; text-align: center; font-size: 13px; letter-spacing: 2px; }
+    /* cover */
+    .mag-retro .mg-mast { left: 56px; top: 58px; width: 682px; font-size: 20px; letter-spacing: 6px; text-transform: uppercase; font-weight: 700; }
+    .mag-retro .mg-issue { left: 56px; top: 96px; width: 682px; font-size: 14px; letter-spacing: 3px; text-transform: uppercase; border-top: 2px solid #2b2118; padding-top: 10px; }
+    .mag-retro .mg-hero { left: 104px; top: 168px; width: 586px; height: 640px; border: 16px solid #fffdf6; border-bottom-width: 84px; transform: rotate(-2deg); box-shadow: 0 18px 34px rgba(60,40,20,.35); }
+    .mag-retro .mg-shade { display: none; }
+    .mag-retro .mg-tape { left: 300px; top: 150px; width: 190px; height: 42px; background: rgba(255,200,87,.85); transform: rotate(3deg); box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+    .mag-retro .mg-sticker { left: 556px; top: 130px; width: 150px; height: 150px; border-radius: 75px; background: #ff6b3d; color: #fff8e6; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 17px; line-height: 1.2; letter-spacing: 1px; text-transform: uppercase; transform: rotate(12deg); border: 4px dashed #fff8e6; box-shadow: 0 8px 18px rgba(80,30,10,.3); }
+    .mag-retro .mg-headline { left: 56px; top: 826px; width: 682px; font-family: 'Caveat', 'Segoe Script', cursive; font-size: 104px; line-height: .95; color: #d1471f; font-weight: 700; }
+    .mag-retro .mg-deck { left: 60px; top: 1004px; width: 560px; font-size: 14px; line-height: 1.5; }
+    .mag-retro .mg-lines { left: 56px; top: 1004px; width: 682px; height: 40px; font-size: 13px; letter-spacing: 1px; text-align: right; text-transform: uppercase; }
+    .mag-retro .mg-deck { width: 420px; }
+    /* letter */
+    .mag-retro .mg-kicker { left: 56px; top: 116px; width: 400px; font-size: 14px; letter-spacing: 4px; text-transform: uppercase; color: #d1471f; font-weight: 700; }
+    .mag-retro .mg-title { left: 56px; top: 138px; width: 450px; font-family: 'Caveat', cursive; font-size: 96px; line-height: 1; font-weight: 700; }
+    .mag-retro .mg-body { left: 56px; top: 270px; width: 440px; font-family: 'Playfair Display', Georgia, serif; line-height: 1.6; }
+    .mag-retro .mg-drop { font-size: 4.6em; line-height: .78; padding: 6px 12px 0 0; color: #d1471f; font-weight: 800; }
+    .mag-retro .mg-sign { left: 56px; width: 440px; font-family: 'Caveat', cursive; font-size: 44px; color: #d1471f; text-align: right; }
+    .mag-retro .mg-accent { left: 520px; top: 150px; width: 218px; height: 262px; border: 10px solid #fffdf6; border-bottom-width: 42px; transform: rotate(4deg); box-shadow: 0 12px 24px rgba(60,40,20,.3); }
+    .mag-retro .mg-quote { left: 520px; top: 470px; width: 220px; font-family: 'Caveat', cursive; font-size: 40px; line-height: 1.05; color: #2b2118; border-top: 3px solid #d1471f; padding-top: 14px; }
+    /* gallery */
+    .mag-retro .mg-pol { background: #fffdf6; box-shadow: 0 14px 26px rgba(60,40,20,.32); }
+    .mag-retro .mg-pol .img { left: 4.5%; top: 4.5%; width: 91%; height: 76%; }
+    .mag-retro .mg-pol .cap { left: 0; width: 100%; text-align: center; font-family: 'Caveat', cursive; color: #5a4636; font-weight: 700; }
+    .mag-retro .mg-pol .tp { background: rgba(255,200,87,.85); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
+    /* spotify now-playing card */
+    .mg-spot { background: #181818; color: #fff; border-radius: 20px; box-shadow: 0 18px 34px rgba(0,0,0,.4); font-family: 'Poppins', system-ui, sans-serif; }
+    .mg-spot .art { left: 20px; top: 20px; width: 118px; height: 118px; border-radius: 10px; }
+    .mg-spot .np { left: 158px; top: 18px; font-size: 11px; letter-spacing: 2px; color: #1db954; font-weight: 700; text-transform: uppercase; }
+    .mg-spot .st { left: 158px; top: 38px; width: 360px; font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mg-spot .sa { left: 158px; top: 70px; width: 360px; font-size: 15px; color: #b3b3b3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mg-spot .trk { left: 158px; top: 108px; width: 360px; height: 5px; border-radius: 3px; background: #535353; }
+    .mg-spot .fil { left: 158px; top: 108px; width: 138px; height: 5px; border-radius: 3px; background: #1db954; }
+    .mg-spot .knb { left: 290px; top: 104px; width: 13px; height: 13px; border-radius: 7px; background: #fff; }
+    .mg-spot .t1 { left: 158px; top: 120px; font-size: 11px; color: #b3b3b3; }
+    .mg-spot .t2 { left: 480px; top: 120px; font-size: 11px; color: #b3b3b3; width: 38px; text-align: right; }
+    .mg-spot .play { right: 20px; top: 56px; width: 46px; height: 46px; border-radius: 23px; background: #fff; color: #000; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; letter-spacing: -1px; }
+    /* back */
+    .mag-retro .mg-bk-title { left: 56px; top: 130px; width: 682px; font-family: 'Caveat', cursive; font-size: 84px; line-height: 1; color: #d1471f; font-weight: 700; }
+    .mag-retro .mg-bk-sub { left: 56px; top: 232px; width: 682px; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; }
+    .mag-retro .mg-ticket { left: 70px; width: 654px; height: 128px; background: #fffdf6; border: 3px dashed #2b2118; border-radius: 10px; }
+    .mag-retro .mg-ticket .no { left: 22px; top: 22px; font-size: 13px; letter-spacing: 3px; color: #d1471f; font-weight: 700; }
+    .mag-retro .mg-ticket .tx { left: 22px; top: 48px; width: 500px; font-family: 'Playfair Display', Georgia, serif; font-size: 26px; font-weight: 800; line-height: 1.2; }
+    .mag-retro .mg-ticket .st2 { right: 22px; top: 34px; width: 80px; height: 60px; border: 2px solid #d1471f; color: #d1471f; font-size: 12px; letter-spacing: 2px; display: flex; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); font-weight: 700; }
+    .mag-retro .mg-foot { left: 56px; top: 880px; width: 682px; text-align: center; font-family: 'Caveat', cursive; font-size: 54px; color: #2b2118; line-height: 1.1; }
+    .mag-retro .mg-sound { left: 56px; top: 990px; width: 682px; text-align: center; font-size: 13px; letter-spacing: 2px; text-transform: uppercase; }
+
+    /* ---------- HIGH FASHION ---------- */
+    .a4-page.mag-fashion { background: #ffffff; color: #0b0b0b; font-family: 'Poppins', system-ui, sans-serif; }
+    .mag-fashion .mg-run { left: 48px; top: 40px; width: 698px; height: 40px; border-bottom: 1px solid #0b0b0b; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; }
+    .mag-fashion .mg-run .l { left: 0; top: 0; font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif; font-size: 20px; letter-spacing: 8px; font-weight: 800; }
+    .mag-fashion .mg-run .r { right: 0; top: 6px; }
+    .mag-fashion .mg-pageno { display: none; }
+    /* cover */
+    .a4-page.mag-fashion.mg-cover-page { background: #1b1030; }
+    .mag-fashion .mg-hero { left: 0; top: 0; width: 794px; height: 1123px; }
+    .mag-fashion .mg-hero.ph-empty { background: linear-gradient(160deg, #2b1055, #7a2c5a 60%, #d9486b); font-size: 150px; }
+    .mag-fashion .mg-shade { left: 0; top: 0; width: 794px; height: 1123px; background: linear-gradient(to bottom, rgba(0,0,0,.5) 0, rgba(0,0,0,0) 26%, rgba(0,0,0,0) 48%, rgba(0,0,0,.78) 100%); }
+    .mag-fashion .mg-mast { left: 0; top: 46px; width: 794px; text-align: center; color: #fff; font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif; font-weight: 800; font-size: 104px; letter-spacing: 6px; line-height: 1; text-transform: uppercase; }
+    .mag-fashion .mg-issue { left: 48px; top: 196px; width: 698px; color: #fff; font-size: 12px; letter-spacing: 6px; text-align: center; text-transform: uppercase; border-top: 1px solid rgba(255,255,255,.8); border-bottom: 1px solid rgba(255,255,255,.8); padding: 8px 0; }
+    .mag-fashion .mg-headline { left: 48px; top: 770px; width: 700px; color: #fff; font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 500; font-size: 86px; line-height: 1; }
+    .mag-fashion .mg-deck { left: 52px; top: 1030px; width: 440px; color: rgba(255,255,255,.9); font-size: 13px; letter-spacing: 3px; text-transform: uppercase; line-height: 1.6; }
+    .mag-fashion .mg-lines { left: 440px; top: 1030px; width: 306px; color: #fff; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; text-align: right; line-height: 1.8; }
+    .mag-fashion .mg-sticker, .mag-fashion .mg-tape { display: none; }
+    /* letter */
+    .mag-fashion .mg-kicker { left: 48px; top: 120px; width: 500px; font-size: 12px; letter-spacing: 6px; text-transform: uppercase; }
+    .mag-fashion .mg-title { left: 48px; top: 146px; width: 698px; font-family: 'Bodoni Moda', 'Playfair Display', Georgia, serif; font-size: 70px; font-weight: 800; line-height: 1.02; text-transform: uppercase; border-bottom: 1px solid #0b0b0b; padding-bottom: 22px; }
+    .mag-fashion .mg-body { left: 48px; top: 330px; width: 450px; font-family: 'Playfair Display', Georgia, serif; line-height: 1.65; color: #1a1a1a; }
+    .mag-fashion .mg-drop { font-family: 'Bodoni Moda', Georgia, serif; font-size: 5.4em; line-height: .76; padding: 6px 12px 0 0; font-weight: 800; }
+    .mag-fashion .mg-sign { left: 48px; width: 450px; font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; font-size: 26px; text-align: right; }
+    .mag-fashion .mg-accent { left: 536px; top: 330px; width: 210px; height: 330px; }
+    .mag-fashion .mg-quote { left: 536px; top: 690px; width: 210px; font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; font-size: 25px; line-height: 1.25; border-top: 3px solid #0b0b0b; padding-top: 14px; }
+    /* gallery */
+    .mag-fashion .mg-cell .cp { left: 0; bottom: 0; background: #0b0b0b; color: #fff; font-size: 10px; letter-spacing: 3px; padding: 5px 9px; text-transform: uppercase; }
+    /* back */
+    .mag-fashion .mg-bk-title { left: 48px; top: 120px; width: 698px; font-family: 'Bodoni Moda', Georgia, serif; font-size: 64px; font-weight: 800; line-height: 1.04; text-transform: uppercase; }
+    .mag-fashion .mg-bk-sub { left: 48px; top: 206px; width: 698px; font-size: 12px; letter-spacing: 5px; text-transform: uppercase; border-bottom: 1px solid #0b0b0b; padding-bottom: 16px; }
+    .mag-fashion .mg-ticket { left: 48px; width: 698px; height: 120px; border-bottom: 1px solid #0b0b0b; }
+    .mag-fashion .mg-ticket .no { left: 0; top: 18px; font-family: 'Bodoni Moda', Georgia, serif; font-size: 54px; font-weight: 800; line-height: 1; }
+    .mag-fashion .mg-ticket .tx { left: 110px; top: 24px; width: 470px; font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; font-size: 30px; line-height: 1.2; }
+    .mag-fashion .mg-ticket .st2 { right: 0; top: 34px; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
+    .mag-fashion .mg-foot { left: 48px; top: 820px; width: 698px; font-family: 'Bodoni Moda', Georgia, serif; font-style: italic; font-size: 44px; line-height: 1.15; }
+    .mag-fashion .mg-sound { left: 48px; top: 960px; width: 520px; font-size: 11px; letter-spacing: 4px; text-transform: uppercase; line-height: 1.8; }
+    .mag-fashion .mg-barcode { left: 590px; top: 940px; width: 156px; height: 100px; background: #fff; }
+    .mag-fashion .mg-barcode i { top: 0; height: 84px; background: #0b0b0b; }
+    .mag-fashion .mg-barcode b { left: 0; top: 86px; width: 156px; font-size: 9px; letter-spacing: 3px; text-align: center; font-weight: 500; }
+
+    .a4-page .mg-body .mg-sign { position: static; display: block; margin-top: 22px; }
+
+    /* =====================================================
+       8. MAGAZINE (A4 pages, rendered off-screen for export)
+       794 × 1123 px ≈ A4 @ 96dpi. Pages are filled in Phase 4.
+       ===================================================== */
+    #magazine-root {
+      position: fixed;
+      left: -100000px;
+      top: 0;
+      width: 794px;
+      pointer-events: none;
+    }
+    .a4-page {
+      width: 794px;
+      height: 1123px;
+      position: relative;
+      overflow: hidden;
+      background: #fff;
+      color: #111;
+    }
+
+    /* =====================================================
+       9b. PHASE 5 · PUBLISH, SHARE, PREVIEW BAR, OWNER PANEL
+       ===================================================== */
+    .sticky-actions .actions-row { display: flex; gap: 10px; width: 100%; max-width: 560px; pointer-events: auto; }
+    .sticky-actions .btn-primary { flex: 1; }
+    .preview-bar { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 150;
+      display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 16px; border-radius: 999px; font-size: .82rem; font-weight: 600; white-space: nowrap; }
+    .preview-bar .btn { padding: .45em 1em; font-size: .8rem; }
+    .scene-error { position: relative; max-width: 380px; margin: 18vh auto 0; padding: 28px 22px; display: grid; gap: 12px; justify-items: center; text-align: center; }
+    .scene-error .big { font-size: 3rem; }
+    .owner-panel { margin-top: 10px; padding: 14px; display: grid; gap: 8px; text-align: center; }
+    .owner-panel audio { width: 100%; }
+    .media-extra { display: grid; gap: 14px; }
+    .media-extra video { width: 100%; max-height: 380px; border-radius: 12px; background: #000; }
+    #sh-link, #sh-owner { font-size: .85rem; }
+    .modal a.btn { text-decoration: none; color: inherit; }
+
+    /* =====================================================
+       9. UTILITIES: toast, loader
+       ===================================================== */
+    .toast {
+      position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); z-index: 100;
+      transform: translate(-50%, 30px); opacity: 0; pointer-events: none;
+      padding: .75em 1.2em; border-radius: 999px; font-size: .9rem; font-weight: 500;
+      transition: opacity .3s, transform .3s var(--ease);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .loader {
+      position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; align-content: center; gap: 14px;
+      background: radial-gradient(circle at 50% 40%, var(--bg-center), var(--bg-mid) 60%, var(--bg-edge));
+      transition: opacity .5s;
+    }
+    .loader.done { opacity: 0; pointer-events: none; }
+    .spinner {
+      width: 46px; height: 46px; border-radius: 50%;
+      border: 4px solid rgba(255,255,255,.3); border-top-color: #fff;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Respect users who prefer less motion (ambient + scene transitions) */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Ambient blurred background that fills the pillarbox gutters -->
+  <div class="ambient" aria-hidden="true">
+    <span class="blob b1"></span><span class="blob b2"></span><span class="blob b3"></span>
+  </div>
+
+  <!-- First-paint loader -->
+  <div class="loader" id="loader" role="status" aria-live="polite">
+    <div class="spinner"></div>
+    <p>Wrapping your surprise… 🎁</p>
+  </div>
+
+  <!-- =====================================================
+       VIEW A · CREATOR STUDIO
+       ===================================================== -->
+  <main id="view-creator" data-view="creator" class="studio">
+
+    <!-- LEFT: inputs -->
+    <section class="studio-left" aria-label="Creator controls">
+      <div class="studio-inner">
+
+        <header class="brand">
+          <div class="brand-logo" aria-hidden="true">🎁</div>
+          <h1>Wishprise ✨<small>Build a birthday surprise they'll never forget</small></h1>
+        </header>
+
+        <!-- Theme picker (live in Phase 1) -->
+        <section class="card glass" id="card-theme">
+          <h2>🎨 Pick a vibe</h2>
+          <p class="hint">Tap a theme – the whole app (and the preview) updates instantly.</p>
+          <div class="theme-grid" id="theme-grid" role="group" aria-label="Theme">
+            <div><button class="theme-swatch" data-t="aurora"   aria-pressed="true"  aria-label="Aurora theme"></button><div class="theme-label">Aurora</div></div>
+            <div><button class="theme-swatch" data-t="sunset"   aria-pressed="false" aria-label="Sunset theme"></button><div class="theme-label">Sunset</div></div>
+            <div><button class="theme-swatch" data-t="ocean"    aria-pressed="false" aria-label="Ocean theme"></button><div class="theme-label">Ocean</div></div>
+            <div><button class="theme-swatch" data-t="candy"    aria-pressed="false" aria-label="Candy theme"></button><div class="theme-label">Candy</div></div>
+            <div><button class="theme-swatch" data-t="midnight" aria-pressed="false" aria-label="Midnight theme"></button><div class="theme-label">Midnight</div></div>
+            <div><button class="theme-swatch" data-t="cyber"    aria-pressed="false" aria-label="Midnight Cyber theme"></button><div class="theme-label">Cyber</div></div>
+            <div><button class="theme-swatch" data-t="gold"     aria-pressed="false" aria-label="Imperial Gold theme"></button><div class="theme-label">Gold</div></div>
+            <div><button class="theme-swatch" data-t="amethyst" aria-pressed="false" aria-label="Amethyst Sunset theme"></button><div class="theme-label">Amethyst</div></div>
+            <div><button class="theme-swatch" data-t="rose"     aria-pressed="false" aria-label="Blush Rose theme"></button><div class="theme-label">Rose</div></div>
+            <div><button type="button" class="bg-image-swatch" id="bg-image-btn" aria-pressed="false" aria-label="Use my own photo as background">🖼️</button><div class="theme-label">My photo</div></div>
+          </div>
+        </section>
+
+        <section class="card glass" id="card-bgphoto" data-section="bgphoto" hidden>
+          <h2>🖼️ Photo background</h2>
+          <p class="hint">Your photo replaces the theme gradient. Dim it until the text is easy to read (check the preview).</p>
+          <div class="stack" id="bg-image-controls">
+            <div class="slider-row">
+              <label for="bg-dim">Dim for readability <output id="bg-dim-out">45%</output></label>
+              <input type="range" id="bg-dim" min="0" max="80" step="1" value="45">
+            </div>
+            <button type="button" class="btn rm-btn" id="bg-image-remove">Remove photo background</button>
+          </div>
+          <input type="file" id="in-bg-image" accept="image/*" hidden>
+        </section>
+        <section class="card glass" id="card-basics" data-section="basics">
+          <h2>🎂 The basics</h2>
+          <p class="hint">Who is the surprise for, and when were they born?</p>
+          <div class="stack">
+            <div class="grid-2">
+              <div class="field">
+                <label for="in-recipient">Their name *</label>
+                <input class="input" id="in-recipient" data-bind="recipient" maxlength="40" autocomplete="off" placeholder="e.g. Riya">
+              </div>
+              <div class="field">
+                <label for="in-sender">From (you)</label>
+                <input class="input" id="in-sender" data-bind="sender" maxlength="40" autocomplete="off" placeholder="e.g. Your bestie">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="in-bdate">Date of birth</label>
+                <input class="input" type="date" id="in-bdate" data-bind="birthDate">
+              </div>
+              <div class="field">
+                <label for="in-btime">Time of birth (optional)</label>
+                <input class="input" type="time" id="in-btime" data-bind="birthTime">
+              </div>
+            </div>
+            <p class="status-line">Used for the exact “Life Odometer” on the cake.</p>
+          </div>
+        </section>
+
+        <section class="card glass" id="card-letter" data-section="letter">
+          <h2>💌 The letter &amp; coupons</h2>
+          <p class="hint">A typed-out letter, plus up to 3 scratch-off coupons.</p>
+          <div class="stack">
+            <div class="field">
+              <label for="in-letter">Your message</label>
+              <textarea class="textarea" id="in-letter" data-bind="letter" rows="6" maxlength="1200" placeholder="Write something from the heart…"></textarea>
+              <div class="char-count" id="letter-count">0 / 1200</div>
+            </div>
+            <div class="field">
+              <label for="in-coupon0">Scratch-off coupons (optional)</label>
+              <input class="input" id="in-coupon0" data-bind="coupon0" maxlength="60" autocomplete="off" placeholder="e.g. One free movie night 🍿">
+              <input class="input" id="in-coupon1" data-bind="coupon1" maxlength="60" autocomplete="off" placeholder="e.g. Dinner on me 🍕" aria-label="Coupon 2">
+              <input class="input" id="in-coupon2" data-bind="coupon2" maxlength="60" autocomplete="off" placeholder="e.g. A hug, redeemable anytime 🤗" aria-label="Coupon 3">
+            </div>
+          </div>
+        </section>
+
+        <section class="card glass" id="card-media" data-section="media">
+          <h2>📸 Photos, audio &amp; video</h2>
+          <p class="hint">Photos are shrunk to max 1200 px wide (WebP) on your device before anything is shown or uploaded.</p>
+          <div class="stack">
+
+            <div class="row-between"><strong>Photos</strong><span class="counter" id="photo-counter">0 / 15</span></div>
+            <label class="dropzone" id="photo-drop" for="in-photos">
+              <span class="dz-icon" aria-hidden="true">🖼️</span>
+              <span><b>Tap to add photos</b><br><small>or drop them here · up to 15</small></span>
+              <input type="file" id="in-photos" accept="image/*" multiple hidden>
+            </label>
+            <div class="thumb-grid" id="photo-grid"></div>
+            <p class="status-line" id="photo-status" role="status" aria-live="polite"></p>
+
+            <hr class="sep">
+
+            <div class="row-between"><strong>Voice / song (audio)</strong><span class="counter" id="audio-counter">0 / 1</span></div>
+            <label class="dropzone" id="audio-drop" for="in-audio">
+              <span class="dz-icon" aria-hidden="true">🎙️</span>
+              <span><b>Add 1 audio note</b><br><small>max 5 MB</small></span>
+              <input type="file" id="in-audio" accept="audio/*" hidden>
+            </label>
+            <div id="audio-slot"></div>
+
+            <hr class="sep">
+
+            <div class="row-between"><strong>Video</strong><span class="counter" id="video-counter">0 / 1</span></div>
+            <label class="dropzone" id="video-drop" for="in-video">
+              <span class="dz-icon" aria-hidden="true">🎬</span>
+              <span><b>Add 1 video</b><br><small>max 25 MB · about 30–60 sec from a phone</small></span>
+              <input type="file" id="in-video" accept="video/*" hidden>
+            </label>
+            <div id="video-slot"></div>
+          </div>
+        </section>
+
+        <section class="card glass" id="card-layout" data-section="layout">
+          <h2>🪩 Memory layout</h2>
+          <p class="hint">Start with a preset, then fine-tune if you like. The preview updates live.</p>
+          <div class="stack">
+            <div class="chips" id="preset-chips" aria-label="Quick presets"></div>
+            <div class="segmented" id="layout-seg" role="group" aria-label="Layout type">
+              <button type="button" data-layout="orbit" aria-pressed="false">🪐 Orbit</button>
+              <button type="button" data-layout="scrapbook" aria-pressed="true">🗂 Scrapbook</button>
+              <button type="button" data-layout="garland" aria-pressed="false">🎏 Garland</button>
+            </div>
+            <details class="adv" id="adv">
+              <summary>⚙️ Advanced customization</summary>
+              <div id="slider-host"></div>
+            </details>
+          </div>
+        </section>
+
+        <section class="card glass" id="card-unlock" data-section="unlock">
+          <h2>🔒 Unlock questions</h2>
+          <p class="hint">Optionally lock each sphere behind a question only the birthday person can answer. Answers aren't case-sensitive.</p>
+          <div class="stack" id="lock-list"></div>
+        </section>
+
+        <section class="card glass" id="card-magazine" data-section="magazine">
+          <h2>📖 Magazine</h2>
+          <p class="hint">A printable A4 birthday magazine (PDF) built from the letter, photos and coupons.</p>
+          <div class="stack">
+            <div class="row-between"><label for="mag-on"><strong>Include the magazine</strong></label><input type="checkbox" class="switch" id="mag-on" checked></div>
+            <div class="stack" id="mag-body">
+              <div class="segmented two" id="mag-style" role="group" aria-label="Magazine style">
+                <button type="button" data-style="retro" aria-pressed="true">🎞 Retro / Indie</button>
+                <button type="button" data-style="fashion" aria-pressed="false">🖤 High Fashion</button>
+              </div>
+              <p class="mag-style-note" id="mag-style-note"></p>
+              <div class="field">
+                <label for="mag-title">Cover headline (optional)</label>
+                <input class="input" id="mag-title" maxlength="60" autocomplete="off" placeholder="Default: Happy Birthday, their name!">
+              </div>
+              <div class="grid-2" id="mag-song-fields">
+                <div class="field"><label for="mag-song">Now-playing song</label><input class="input" id="mag-song" maxlength="50" autocomplete="off" placeholder="e.g. Tum Hi Ho"></div>
+                <div class="field"><label for="mag-artist">Artist</label><input class="input" id="mag-artist" maxlength="50" autocomplete="off" placeholder="e.g. Arijit Singh"></div>
+              </div>
+              <div class="chips">
+                <button type="button" class="chip" id="mag-preview-btn">👀 Preview pages</button>
+                <button type="button" class="chip" id="mag-download-btn">⬇️ Download PDF</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="sticky-actions">
+        <div class="actions-row">
+          <button type="button" class="btn" id="btn-preview">👁 Preview</button>
+          <button type="button" class="btn btn-primary" id="btn-publish" disabled>✨ Create my surprise</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: sticky live mobile mockup (≥960px only) -->
+    <aside class="studio-right" aria-label="Live preview">
+      <div class="phone">
+        <div class="phone-screen">
+          <div class="app-frame" id="mockup-frame">
+            <div class="scene active" id="mockup-scene">
+              <div class="scene-header"><span></span></div>
+              <h2 class="scene-title" id="pv-title">Happy Birthday! 🎈</h2>
+              <p class="scene-sub" id="pv-sub">Something special is waiting for you…</p>
+              <div class="pv-spheres" id="pv-spheres" aria-hidden="true"></div>
+              <div class="stage pv-stage" id="pv-stage" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- =====================================================
+       VIEW B · RECIPIENT VIEWER (pillarboxed)
+       ===================================================== -->
+  <main id="view-recipient" data-view="recipient" class="viewer" hidden>
+    <div class="scene-error glass-strong" id="wish-error" hidden role="alert">
+      <div class="big" aria-hidden="true">💔</div>
+      <h2>We couldn't open this surprise</h2>
+      <p class="scene-sub" id="wish-error-msg"></p>
+      <a class="btn btn-primary" href="/" style="text-decoration:none">Make your own ✨</a>
+    </div>
+    <div class="app-frame" id="viewer-frame">
+
+      <!-- Scene: Hub (3 spheres – Phase 3) -->
+      <section class="scene active" id="scene-hub" data-scene="hub">
+        <div class="scene-header"><span></span></div>
+        <h2 class="scene-title" id="hub-title">Happy Birthday! 🎈</h2>
+        <p class="scene-sub" id="hub-sub">Something special is waiting for you…</p>
+        <div class="hub-spheres" id="hub-spheres">
+          <button type="button" class="sphere s1" data-sphere="party" aria-label="The Party"><span class="orb"><span class="emoji" aria-hidden="true">🎂</span><span class="lock-badge" aria-hidden="true" hidden>🔒</span></span><span class="s-label">The Party</span></button>
+          <button type="button" class="sphere s2" data-sphere="memories" aria-label="The Memories"><span class="orb"><span class="emoji" aria-hidden="true">📸</span><span class="lock-badge" aria-hidden="true" hidden>🔒</span></span><span class="s-label">The Memories</span></button>
+          <button type="button" class="sphere s3" data-sphere="message" aria-label="The Message"><span class="orb"><span class="emoji" aria-hidden="true">💌</span><span class="lock-badge" aria-hidden="true" hidden>🔒</span></span><span class="s-label">The Message</span></button>
+        </div>
+        <div class="owner-panel glass-strong" id="owner-panel" hidden>
+          <h3>🎧 Their reaction</h3>
+          <p class="status-line" id="owner-note"></p>
+          <audio id="owner-audio" controls preload="none" hidden></audio>
+        </div>
+      </section>
+
+      <!-- Scene: Cake (Phase 3) -->
+      <section class="scene" id="scene-cake" data-scene="cake">
+        <div class="scene-header"><button class="btn back-btn" data-back>← Back</button><span></span></div>
+        <h2 class="scene-title">🎂 The Party</h2>
+        <div id="cake-root" class="cake-root">
+          <p class="scene-sub" id="cake-hint">Make a wish, then tap the cake to blow out the candles 🕯️</p>
+          <button type="button" class="cake-btn" id="cake-btn" aria-label="Blow out the candles" aria-pressed="false"><svg id="cake-svg" viewBox="0 0 300 290" aria-hidden="true" focusable="false"><defs><linearGradient id="gBottom" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset="1" stop-color="#ff5c9a"/></linearGradient><linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6e8"/><stop offset="1" stop-color="#ffd9a8"/></linearGradient><radialGradient id="gFlame" cx="50%" cy="70%" r="60%"><stop offset="0" stop-color="#fff7b0"/><stop offset=".55" stop-color="#ffb52e"/><stop offset="1" stop-color="#ff5a1f"/></radialGradient></defs><ellipse cx="150" cy="262" rx="132" ry="16" fill="rgba(0,0,0,.25)"/><ellipse cx="150" cy="250" rx="128" ry="14" fill="#f4f1ff"/><rect x="38" y="170" width="224" height="80" rx="16" fill="url(#gBottom)"/><rect x="38" y="170" width="224" height="22" rx="14" fill="#fff"/><rect x="56" y="180" width="14" height="26" rx="7" fill="#fff"/><rect x="92" y="180" width="14" height="34" rx="7" fill="#fff"/><rect x="134" y="180" width="14" height="24" rx="7" fill="#fff"/><rect x="176" y="180" width="14" height="32" rx="7" fill="#fff"/><rect x="214" y="180" width="14" height="26" rx="7" fill="#fff"/><rect x="238" y="180" width="14" height="30" rx="7" fill="#fff"/><rect x="72" y="118" width="156" height="58" rx="14" fill="url(#gTop)"/><rect x="72" y="118" width="156" height="18" rx="12" fill="#fff"/><rect x="88" y="128" width="12" height="22" rx="6" fill="#fff"/><rect x="120" y="128" width="12" height="30" rx="6" fill="#fff"/><rect x="158" y="128" width="12" height="20" rx="6" fill="#fff"/><rect x="196" y="128" width="12" height="28" rx="6" fill="#fff"/><circle cx="70" cy="240" r="3" fill="#ffd166"/><circle cx="92" cy="236" r="3" fill="#7dd3fc"/><circle cx="206" cy="238" r="3" fill="#a7f3d0"/><circle cx="232" cy="240" r="3" fill="#c4b5fd"/><circle cx="118" cy="242" r="3" fill="#fff"/><circle cx="184" cy="242" r="3" fill="#ffd166"/><text id="cake-age-text" x="150" y="224" text-anchor="middle" font-size="34" font-weight="800" fill="#fff" style="font-family:'Playfair Display',Georgia,serif;paint-order:stroke;stroke:rgba(190,40,100,.45);stroke-width:3px">0</text><rect x="91.5" y="84" width="9" height="36" rx="3" fill="#7dd3fc"/><rect x="91.5" y="92" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="91.5" y="104" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="95.25" y="78" width="1.5" height="8" fill="#5b4636"/><rect x="118.5" y="84" width="9" height="36" rx="3" fill="#ff8fb8"/><rect x="118.5" y="92" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="118.5" y="104" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="122.25" y="78" width="1.5" height="8" fill="#5b4636"/><rect x="145.5" y="84" width="9" height="36" rx="3" fill="#ffd166"/><rect x="145.5" y="92" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="145.5" y="104" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="149.25" y="78" width="1.5" height="8" fill="#5b4636"/><rect x="172.5" y="84" width="9" height="36" rx="3" fill="#a7f3d0"/><rect x="172.5" y="92" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="172.5" y="104" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="176.25" y="78" width="1.5" height="8" fill="#5b4636"/><rect x="199.5" y="84" width="9" height="36" rx="3" fill="#c4b5fd"/><rect x="199.5" y="92" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="199.5" y="104" width="9" height="4" fill="rgba(255,255,255,.55)"/><rect x="203.25" y="78" width="1.5" height="8" fill="#5b4636"/><g class="smoke"><g transform="translate(96,70)"><circle cx="0" cy="0" r="3" style="animation-delay:0.00s"/></g><g transform="translate(123,70)"><circle cx="0" cy="0" r="3" style="animation-delay:0.08s"/></g><g transform="translate(150,70)"><circle cx="0" cy="0" r="3" style="animation-delay:0.16s"/></g><g transform="translate(177,70)"><circle cx="0" cy="0" r="3" style="animation-delay:0.24s"/></g><g transform="translate(204,70)"><circle cx="0" cy="0" r="3" style="animation-delay:0.32s"/></g></g><g transform="translate(96,80)"><circle class="flame-glow" cx="0" cy="-10" r="14"/><g class="flame" style="animation-delay:-0.00s"><path d="M0 -24 C 7 -14 7 -4 0 0 C -7 -4 -7 -14 0 -24 Z" fill="url(#gFlame)"/></g></g><g transform="translate(123,80)"><circle class="flame-glow" cx="0" cy="-10" r="14"/><g class="flame" style="animation-delay:-0.17s"><path d="M0 -24 C 7 -14 7 -4 0 0 C -7 -4 -7 -14 0 -24 Z" fill="url(#gFlame)"/></g></g><g transform="translate(150,80)"><circle class="flame-glow" cx="0" cy="-10" r="14"/><g class="flame" style="animation-delay:-0.34s"><path d="M0 -24 C 7 -14 7 -4 0 0 C -7 -4 -7 -14 0 -24 Z" fill="url(#gFlame)"/></g></g><g transform="translate(177,80)"><circle class="flame-glow" cx="0" cy="-10" r="14"/><g class="flame" style="animation-delay:-0.51s"><path d="M0 -24 C 7 -14 7 -4 0 0 C -7 -4 -7 -14 0 -24 Z" fill="url(#gFlame)"/></g></g><g transform="translate(204,80)"><circle class="flame-glow" cx="0" cy="-10" r="14"/><g class="flame" style="animation-delay:-0.68s"><path d="M0 -24 C 7 -14 7 -4 0 0 C -7 -4 -7 -14 0 -24 Z" fill="url(#gFlame)"/></g></g></svg></button>
+          <div class="age-reveal" id="age-reveal" hidden>
+            <div class="age-big" id="age-big"><b id="age-num">0</b><small>years young 🎈</small></div>
+            <div id="odo-wrap" style="width:100%">
+              <div class="odo-grid glass-strong" aria-label="Life odometer">
+                <div class="odo-cell"><b id="odo-y">0</b><span>years</span></div>
+                <div class="odo-cell"><b id="odo-mo">0</b><span>months</span></div>
+                <div class="odo-cell"><b id="odo-d">0</b><span>days</span></div>
+                <div class="odo-cell"><b id="odo-h">00</b><span>hours</span></div>
+                <div class="odo-cell"><b id="odo-mi">00</b><span>minutes</span></div>
+                <div class="odo-cell"><b id="odo-s">00</b><span>seconds</span></div>
+              </div>
+              <p class="odo-total" id="odo-total"></p>
+            </div>
+            <p class="scene-sub" id="age-fallback" hidden>Another year of being wonderful ✨</p>
+          </div>
+          <button type="button" class="btn" id="cake-relight" hidden>🔥 Light them again</button>
+        </div>
+      </section>
+
+      <!-- Scene: Memories (Orbit / Scrapbook / Garland – Phase 4) -->
+      <section class="scene" id="scene-memories" data-scene="memories">
+        <div class="scene-header"><button class="btn back-btn" data-back>← Back</button><span></span></div>
+        <h2 class="scene-title">📸 The Memories</h2>
+        <p class="scene-sub" id="mem-hint"></p>
+        <div class="stage" id="memory-stage"></div>
+        <button type="button" class="btn btn-primary btn-block" id="mem-mag-btn" hidden>📖 Download the birthday magazine (PDF)</button>
+      </section>
+
+      <!-- Scene: Message (letter, scratch coupons, voice note – Phase 3) -->
+      <section class="scene" id="scene-message" data-scene="message">
+        <div class="scene-header"><button class="btn back-btn" data-back>← Back</button><span></span></div>
+        <h2 class="scene-title">💌 The Message</h2>
+        <div id="message-root" class="message-root">
+          <div class="envelope-wrap" id="envelope-wrap">
+            <button type="button" class="envelope" id="envelope-btn" aria-label="Open the envelope">
+              <span class="env-emoji" aria-hidden="true">💌</span><span class="env-text">Tap to open</span>
+            </button>
+          </div>
+          <article class="letter glass-strong" id="letter" hidden>
+            <h3 class="letter-to" id="letter-to"></h3>
+            <p class="letter-body" id="letter-body"></p>
+            <p class="letter-from" id="letter-from"></p>
+          </article>
+          <section class="coupons" id="coupons" hidden>
+            <h3>🎟️ Scratch to reveal</h3>
+            <div class="coupon-list" id="coupon-list"></div>
+          </section>
+          <section class="media-extra" id="media-extra" hidden>
+            <div class="recorder glass" id="mx-audio-box" hidden>
+              <h3>🎙️ A voice note for you</h3>
+              <audio id="mx-audio" controls preload="none"></audio>
+            </div>
+            <div class="recorder glass" id="mx-video-box" hidden>
+              <h3>🎬 A little video</h3>
+              <video id="mx-video" controls playsinline preload="metadata"></video>
+            </div>
+          </section>
+          <section class="recorder glass" id="recorder" hidden>
+            <h3>🎙️ Record your reaction</h3>
+            <p class="status-line">Say thanks, laugh, sing… the sender would love to hear it (30 sec max).</p>
+            <button type="button" class="btn btn-primary" id="rec-btn">🎙️ Start recording</button>
+            <audio id="rec-audio" controls hidden></audio>
+            <button type="button" class="btn" id="rec-send" hidden>📤 Send it</button>
+            <p class="status-line" id="rec-status" role="status" aria-live="polite"></p>
+          </section>
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <div class="modal-layer" id="unlock-modal" hidden role="dialog" aria-modal="true" aria-labelledby="um-title">
+    <form class="modal glass-strong" id="unlock-form" autocomplete="off">
+      <div class="um-icon" id="um-icon" aria-hidden="true">🔒</div>
+      <h3 id="um-title">Answer to unlock</h3>
+      <p class="um-q" id="um-q"></p>
+      <input class="input" id="um-answer" maxlength="60" placeholder="Your answer…" aria-label="Your answer">
+      <p class="status-line um-err" id="um-err" role="alert"></p>
+      <div class="um-actions">
+        <button type="button" class="btn" id="um-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary">Unlock ✨</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="preview-bar glass-strong" id="preview-bar" hidden>
+    <span>👁 Preview</span>
+    <button type="button" class="btn" id="preview-exit">← Back to editing</button>
+  </div>
+
+  <div class="progress-layer" id="pub-progress" hidden role="status" aria-live="polite">
+    <div class="progress-card glass-strong">
+      <div style="font-size:2.2rem" aria-hidden="true">🎁</div>
+      <h3>Wrapping your surprise…</h3>
+      <p class="status-line" id="pub-msg">Getting ready…</p>
+      <div class="bar"><i id="pub-bar"></i></div>
+      <button type="button" class="btn" id="pub-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <div class="modal-layer" id="share-modal" hidden role="dialog" aria-modal="true" aria-labelledby="sh-title">
+    <div class="modal glass-strong">
+      <div class="um-icon" aria-hidden="true">🎉</div>
+      <h3 id="sh-title">Your surprise is ready!</h3>
+      <p class="status-line">Send this link to the birthday star:</p>
+      <input class="input" id="sh-link" readonly aria-label="Share link">
+      <div class="um-actions">
+        <button type="button" class="btn btn-primary" id="sh-copy">📋 Copy link</button>
+        <a class="btn" id="sh-wa" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>
+      </div>
+      <div class="um-actions">
+        <a class="btn" id="sh-open" target="_blank" rel="noopener noreferrer">👀 Open it</a>
+        <button type="button" class="btn" id="sh-close">Done</button>
+      </div>
+      <details class="adv">
+        <summary>🔑 Your private link (hear their reaction)</summary>
+        <div class="stack">
+          <p class="status-line">Keep this one to yourself. Opening it shows the voice reaction if they record one.</p>
+          <input class="input" id="sh-owner" readonly aria-label="Private link">
+          <button type="button" class="btn rm-btn" id="sh-copy-owner">Copy private link</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- Off-screen A4 pages for PDF export (must live outside any [hidden] view) -->
+  <div id="magazine-root" aria-hidden="true"></div>
+
+  <div class="lightbox" id="lightbox" hidden role="dialog" aria-modal="true" aria-label="Photo viewer">
+    <button type="button" class="btn lb-close" id="lb-close" aria-label="Close photo">✕</button>
+    <img id="lb-img" alt="">
+  </div>
+
+  <div class="mag-layer" id="mag-preview" hidden role="dialog" aria-modal="true" aria-label="Magazine preview">
+    <div class="mag-bar">
+      <h3>📖 Magazine preview</h3>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn btn-primary" id="mag-preview-dl">⬇️ PDF</button>
+        <button type="button" class="btn" id="mag-preview-close">Close</button>
+      </div>
+    </div>
+    <div class="pages-scroll" id="mag-pages"></div>
+  </div>
+
+  <div class="progress-layer" id="mag-progress" hidden role="status" aria-live="polite">
+    <div class="progress-card glass-strong">
+      <div style="font-size:2.2rem" aria-hidden="true">📖</div>
+      <h3>Printing your magazine…</h3>
+      <p class="status-line" id="mag-progress-msg">Getting ready…</p>
+      <div class="bar"><i></i></div>
+      <button type="button" class="btn" id="mag-cancel">Cancel</button>
+    </div>
+  </div>
+
+  <div class="toast glass-strong" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  /* =====================================================
+     PHASE 1 SCRIPT: tiny app shell only
+     (view routing, theme switching, scene navigation, toast)
+     ===================================================== */
+  (() => {
+    'use strict';
+
+    const $  = (sel, root = document) => root.querySelector(sel);
+    const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+    /* ---------- Toast ---------- */
+    let toastTimer;
+    function toast(msg, ms = 2200) {
+      const el = $('#toast');
+      el.textContent = msg;            // textContent, never innerHTML, for any text
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+    }
+
+    /* ---------- Themes ---------- */
+    const THEMES = ['aurora', 'sunset', 'ocean', 'candy', 'midnight', 'cyber', 'gold', 'amethyst', 'rose'];
+    function setTheme(name) {
+      if (!THEMES.includes(name)) name = 'aurora';
+      document.documentElement.dataset.theme = name;
+      $$('.theme-swatch').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === name)));
+      const mid = getComputedStyle(document.documentElement).getPropertyValue('--bg-mid').trim();
+      const meta = $('meta[name="theme-color"]');
+      if (meta && mid) meta.setAttribute('content', mid);
+      try { localStorage.setItem('wishprise.theme', name); } catch (_) {}
+    }
+    $('#theme-grid').addEventListener('click', e => {
+      const btn = e.target.closest('.theme-swatch');
+      if (btn) setTheme(btn.dataset.t);
+    });
+
+    /* ---------- View routing ----------
+       /?w=<id>  or  /w/<id>  → Recipient viewer
+       otherwise              → Creator studio
+       (?view=recipient lets you preview the viewer locally) */
+    function getWishId() {
+      const q = new URLSearchParams(location.search).get('w');
+      if (q && /^[\w-]{4,32}$/.test(q)) return q;
+      const m = location.pathname.match(/^\/w\/([\w-]{4,32})\/?$/);
+      return m ? m[1] : null;
+    }
+    function showView(name) {
+      $$('[data-view]').forEach(v => { v.hidden = v.dataset.view !== name; });
+      document.body.dataset.mode = name;
+      window.scrollTo(0, 0);
+    }
+    /* ---------- Scene navigation (recipient) ---------- */
+    const sceneStack = ['hub'];
+    function showScene(name) {
+      $$('.scene', $('#viewer-frame')).forEach(s => s.classList.toggle('active', s.dataset.scene === name));
+      if (sceneStack[sceneStack.length - 1] !== name) sceneStack.push(name);
+      $('#viewer-frame').scrollTo?.(0, 0);
+    }
+    function goBack() {
+      if (sceneStack.length > 1) sceneStack.pop();
+      showScene(sceneStack[sceneStack.length - 1]);
+    }
+    $$('[data-back]').forEach(b => b.addEventListener('click', goBack));
+
+    /* ---------- Boot ---------- */
+    function boot() {
+      let saved = null;
+      try { saved = localStorage.getItem('wishprise.theme'); } catch (_) {}
+      setTheme(saved || 'aurora');
+
+      const params = new URLSearchParams(location.search);
+      const isRecipient = getWishId() || params.get('view') === 'recipient';
+      showView(isRecipient ? 'recipient' : 'creator');
+
+      if (!getWishId()) hideLoader();            // for shared links the Phase 5 script hides it after the fetch
+    }
+    function hideLoader() {
+      const loader = $('#loader');
+      if (!loader) return;
+      loader.classList.add('done');
+      setTimeout(() => loader.remove(), 600);
+    }
+
+    // Expose a small namespace for later phases
+    window.Wishprise = { $, $$, toast, setTheme, showView, showScene, goBack, getWishId, hideLoader };
+
+    document.addEventListener('DOMContentLoaded', boot);
+  })();
+  </script>
+
+  <script>
+  /* =====================================================
+     PHASE 4a SCRIPT: Memory layout engine
+     One engine draws the 3D Orbit, freeform Scrapbook and
+     hanging Garlands. It is used by BOTH the recipient's
+     Memories scene and the creator's live phone mockup, so
+     what you tweak is exactly what they get.
+       Wishprise.memory.mount(stage, items, layout, params, opts)
+         items : [{ url }]  (empty → emoji placeholders)
+         opts  : { interactive, onOpen(index) }
+         →     { update(params), destroy() }
+     ===================================================== */
+  (() => {
+    'use strict';
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const EMOJI = ['🎈', '🎁', '🎂', '🎉', '🎊', '🍰', '🥳', '💝'];
+    const NS = 'http://www.w3.org/2000/svg';
+    const TAU = Math.PI * 2;
+
+    // mulberry32: seeded, so scrapbook jitter is stable across slider moves and reloads
+    const rng = seed => () => {
+      seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+      let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+
+    function mount(stage, items, layout, params, opts = {}) {
+      const P = { ...params };
+      const interactive = opts.interactive !== false;
+      const ac = new AbortController();
+      const sig = { signal: ac.signal };
+      stage.replaceChildren();
+      stage.classList.remove('lay-orbit', 'lay-scrapbook', 'lay-garland');
+      stage.classList.add('lay-' + layout);
+
+      const list = items.length ? items : EMOJI.slice(0, 6).map(e => ({ emoji: e }));
+      const n = list.length;
+
+      /* ---------- build tiles: .mem-tile > .sway > .frame > .ph ---------- */
+      const tiles = list.map((it, i) => {
+        const tile = document.createElement('div');
+        tile.className = 'mem-tile';
+        const sway = document.createElement('div'); sway.className = 'sway';
+        const frame = document.createElement('div'); frame.className = 'frame';
+        const ph = document.createElement('div'); ph.className = 'ph';
+        if (it.url) {
+          const img = new Image();
+          img.src = it.url; img.alt = it.alt || `Memory ${i + 1}`; img.decoding = 'async'; img.draggable = false;
+          if (i > 3) img.loading = 'lazy';
+          ph.append(img);
+        } else { ph.textContent = it.emoji; frame.classList.add('emoji'); }
+        if (layout === 'garland') { const peg = document.createElement('i'); peg.className = 'peg'; frame.append(peg); }
+        frame.append(ph); sway.append(frame); tile.append(sway); stage.append(tile);
+        if (interactive && it.url) { tile.tabIndex = 0; tile.setAttribute('role', 'button'); tile.setAttribute('aria-label', `Open memory ${i + 1}`); }
+        return tile;
+      });
+
+      let strings = null, core = null;
+      if (layout === 'garland') {
+        strings = document.createElementNS(NS, 'svg');
+        strings.setAttribute('viewBox', '0 0 100 133.333');
+        strings.setAttribute('preserveAspectRatio', 'none');
+        strings.setAttribute('class', 'mem-strings');
+        strings.setAttribute('aria-hidden', 'true');
+        stage.prepend(strings);
+        // twinkly fairy-light dots on the strings are added in layoutGarland
+      }
+      if (layout === 'orbit') {
+        core = document.createElement('div');
+        core.className = 'orbit-core'; core.textContent = '✨'; core.setAttribute('aria-hidden', 'true');
+        stage.prepend(core);
+      }
+
+      let phase = 0, raf = 0, last = 0, zTop = n + 10, scrap = null;
+
+      /* ---------- 3D ORBIT ----------
+         Points travel a circle in the X/Z plane, the plane is tilted about
+         the X axis, and a perspective divide gives each card its size and
+         screen position. Depth drives z-index and opacity. */
+      function layoutOrbit() {
+        const w = stage.clientWidth, h = stage.clientHeight;
+        if (!w || !h) return;
+        const cx = w / 2, cy = h / 2;
+        const R = P.orbitRadius / 100 * w;
+        const tilt = P.orbitTilt * Math.PI / 180;
+        const focal = 2.6 * R;                                   // camera distance
+        const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
+        const cardW = Math.min(0.30, Math.max(0.17, 0.36 - n * 0.012));
+        for (let i = 0; i < n; i++) {
+          const a = phase + (i / n) * TAU;
+          const x = R * Math.cos(a), z = R * Math.sin(a);          // flat circle (z>0 = near the viewer)
+          const yT = z * sinT, zT = z * cosT;                      // tilt about X
+          const s = focal / (focal - zT);                          // perspective scale
+          const depth = (zT / R + 1) / 2;                          // 0 back … 1 front
+          const t = tiles[i];
+          t.style.width = (cardW * 100) + '%';
+          t.style.transform = `translate3d(${(cx + x * s).toFixed(1)}px, ${(cy + yT * s).toFixed(1)}px, 0) translate(-50%, -50%) scale(${s.toFixed(3)})`;
+          t.style.zIndex = Math.round(depth * 100);
+          t.style.opacity = (0.55 + 0.45 * depth).toFixed(2);
+        }
+      }
+
+      /* ---------- FREEFORM SCRAPBOOK ----------
+         Cells on a grid; `overlap` grows each polaroid and scatters its centre,
+         `rotation` sets the tilt range. Positions are stored in % so they survive resizes. */
+      function computeScrap() {
+        const cols = n <= 4 ? 2 : n <= 9 ? 3 : 4, rows = Math.ceil(n / cols);
+        const cw = 100 / cols, ch = 100 / rows, o = P.scrapOverlap / 100;
+        const aspect = stage.clientWidth && stage.clientHeight ? stage.clientHeight / stage.clientWidth : 4 / 3;
+        const size = Math.min(cw, (ch / aspect) / 1.2) * (0.9 + o * 0.7);   // width in % of stage width
+        scrap = tiles.map((_, i) => {
+          const r = rng(n * 97 + i * 13 + 7);
+          const c = i % cols, row = Math.floor(i / cols);
+          return {
+            x: Math.min(100 - size / 2, Math.max(size / 2, cw * (c + 0.5) + (r() - 0.5) * o * cw * 0.9)),
+            y: Math.min(98, Math.max(2, ch * (row + 0.5) + (r() - 0.5) * o * ch * 0.9)),
+            w: size, rot: (r() * 2 - 1) * P.scrapRotation
+          };
+        });
+      }
+      function layoutScrap() {
+        computeScrap();
+        tiles.forEach((t, i) => {
+          const p = scrap[i];
+          t.style.left = p.x.toFixed(2) + '%'; t.style.top = p.y.toFixed(2) + '%';
+          t.style.width = p.w.toFixed(2) + '%';
+          t.style.transform = `translate(-50%, -50%) rotate(${p.rot.toFixed(1)}deg)`;
+          t.style.zIndex = i + 1;
+        });
+      }
+
+      /* ---------- HANGING GARLANDS ----------
+         Up to 3 strands. String height = base + sag·sin(πt); each card hangs from
+         its point on the string, tilted to the string's slope, and sways (CSS). */
+      function layoutGarland() {
+        const strands = n <= 5 ? 1 : n <= 10 ? 2 : 3;
+        const bases = strands === 1 ? [30] : strands === 2 ? [22, 62] : [14, 44, 74];
+        const per = Math.ceil(n / strands);
+        const sag = P.garlandDip * 0.2;                                   // % of stage height
+        const yAt = (base, t) => base + sag * Math.sin(Math.PI * t);
+        stage.style.setProperty('--sway', (1.5 + P.garlandGravity * 0.05).toFixed(2) + 'deg');
+
+        strings.replaceChildren();
+        for (let s = 0; s < strands; s++) {
+          let d = '';
+          for (let k = 0; k <= 30; k++) {
+            const t = k / 30;
+            d += `${k ? 'L' : 'M'}${(6 + 88 * t).toFixed(2)} ${(yAt(bases[s], t) * 1.3333).toFixed(2)} `;
+          }
+          const path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); strings.append(path);
+        }
+        tiles.forEach((tile, i) => {
+          const s = Math.floor(i / per), k = i % per;
+          const inStrand = Math.min(per, n - s * per);
+          const t = (k + 0.5) / inStrand;
+          const w = Math.min((88 / inStrand) * 0.88, 23);
+          const slope = Math.atan((Math.PI * sag * Math.cos(Math.PI * t)) * 1.3333 / 88) * 180 / Math.PI;
+          tile.style.left = (6 + 88 * t).toFixed(2) + '%';
+          tile.style.top = yAt(bases[s], t).toFixed(2) + '%';
+          tile.style.width = w.toFixed(2) + '%';
+          tile.style.transform = `translateX(-50%) rotate(${slope.toFixed(1)}deg)`;
+          tile.style.zIndex = i + 1;
+          tile.style.setProperty('--d', (-(i * 0.37) % 3.2).toFixed(2) + 's');
+        });
+      }
+
+      function relayout() {
+        if (layout === 'orbit') layoutOrbit();
+        else if (layout === 'scrapbook') layoutScrap();
+        else layoutGarland();
+      }
+
+      /* ---------- animation loop (orbit only; garland sways in CSS) ---------- */
+      let dragging = false;
+      function tick(ts) {
+        raf = requestAnimationFrame(tick);
+        const dt = Math.min(0.1, ((ts - last) / 1000) || 0);
+        last = ts;
+        if (document.hidden || stage.offsetParent === null || dragging) return;
+        const sec = Math.max(5, 44 - P.orbitSpeed * 4);                  // seconds per revolution
+        phase += dt * TAU / sec;
+        layoutOrbit();
+      }
+      function startLoop() {
+        if (layout !== 'orbit' || reduce.matches || raf) return;
+        last = performance.now(); raf = requestAnimationFrame(tick);
+      }
+      reduce.addEventListener?.('change', () => { if (reduce.matches && raf) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); }, sig);
+
+      /* ---------- interaction ---------- */
+      if (interactive) {
+        let down = null;
+        const open = i => { if (list[i].url && opts.onOpen) opts.onOpen(i, list[i]); };
+
+        stage.addEventListener('pointerdown', e => {
+          const tile = e.target.closest('.mem-tile');
+          down = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, tile, i: tile ? tiles.indexOf(tile) : -1, phase0: phase, startPos: null };
+          if (layout === 'scrapbook' && tile) {
+            tile.style.zIndex = ++zTop;
+            down.startPos = { ...scrap[down.i] };
+            tile.classList.add('dragging');
+            try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+          } else if (layout === 'orbit') { try { stage.setPointerCapture(e.pointerId); } catch (_) {} }
+        }, sig);
+
+        stage.addEventListener('pointermove', e => {
+          if (!down || e.pointerId !== down.id) return;
+          const dx = e.clientX - down.x, dy = e.clientY - down.y;
+          if (!down.moved && Math.hypot(dx, dy) > 6) { down.moved = true; dragging = layout === 'orbit'; }
+          if (!down.moved) return;
+          if (layout === 'orbit') {
+            phase = down.phase0 + dx / Math.max(120, stage.clientWidth * P.orbitRadius / 100) ;
+            layoutOrbit();
+          } else if (layout === 'scrapbook' && down.startPos) {
+            const p = scrap[down.i];
+            p.x = Math.min(100, Math.max(0, down.startPos.x + dx / stage.clientWidth * 100));
+            p.y = Math.min(100, Math.max(0, down.startPos.y + dy / stage.clientHeight * 100));
+            const t = tiles[down.i];
+            t.style.left = p.x.toFixed(2) + '%'; t.style.top = p.y.toFixed(2) + '%';
+          }
+        }, sig);
+
+        const finish = e => {
+          if (!down || e.pointerId !== down.id) return;
+          const d = down; down = null; dragging = false;
+          if (d.tile) d.tile.classList.remove('dragging');
+          if (!d.moved && d.i >= 0 && e.type === 'pointerup') open(d.i);
+        };
+        stage.addEventListener('pointerup', finish, sig);
+        stage.addEventListener('pointercancel', finish, sig);
+        stage.addEventListener('keydown', e => {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          const i = tiles.indexOf(e.target.closest('.mem-tile'));
+          if (i >= 0) { e.preventDefault(); open(i); }
+        }, sig);
+      }
+
+      const ro = new ResizeObserver(() => relayout());
+      ro.observe(stage);
+      relayout();
+      startLoop();
+
+      return {
+        update(next) { Object.assign(P, next); relayout(); },
+        destroy() { ac.abort(); ro.disconnect(); if (raf) cancelAnimationFrame(raf); raf = 0; stage.style.removeProperty('--sway'); }
+      };
+    }
+
+    window.Wishprise.memory = { mount };
+  })();
+  </script>
+
+  <script>
+  /* =====================================================
+     PHASE 2 SCRIPT: Creator Studio + Memory Interceptor
+     - state, form binding, upload limits (15 photos / 1 audio / 1 video)
+     - compressImage(file): canvas downsample → max 1200px WebP
+     - presets + advanced sliders + live mockup preview
+     ===================================================== */
+  (() => {
+    'use strict';
+    const { $, $$, toast } = window.Wishprise;
+
+    /* ---------- Constants ---------- */
+    const MB = 1024 * 1024;
+    const LIMITS = {
+      photos: 15,
+      audioBytes: 5 * MB,
+      videoBytes: 25 * MB,
+      srcImageBytes: 30 * MB,   // reject absurdly large originals before decoding
+      maxWidth: 1200,           // required max width
+      maxHeight: 1800,          // extra guard for very tall panoramas/screenshots
+      quality: 0.82
+    };
+
+    /* ---------- Helpers ---------- */
+    const fmtBytes = b => b >= MB ? (b / MB).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+    // strips control characters only; markup is never inserted with innerHTML, and the server sanitizes again
+    const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, max);
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id' + Math.random().toString(36).slice(2));
+    const yieldToUI = () => new Promise(r => setTimeout(r, 0));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function el(tag, props = {}, ...kids) {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+        else if (v === true) n.setAttribute(k, '');
+        else if (v !== false && v != null) n.setAttribute(k, v);
+      }
+      kids.forEach(c => n.append(c));
+      return n;
+    }
+
+    /* ---------- State ---------- */
+    const state = {
+      recipient: '', sender: '', birthDate: '', birthTime: '', letter: '',
+      coupons: ['', '', ''],
+      photos: [],            // { id, blob, url, width, height, type, size, originalSize, name }
+      audio: null,           // { file, url, name, size }
+      video: null,
+      layout: 'scrapbook',   // 'orbit' | 'scrapbook' | 'garland'
+      params: {
+        orbitRadius: 32, orbitTilt: 55, orbitSpeed: 4,
+        scrapOverlap: 30, scrapRotation: 10,
+        garlandDip: 40, garlandGravity: 50
+      },
+      locks: {
+        party:    { on: false, q: '', a: '' },
+        memories: { on: false, q: '', a: '' },
+        message:  { on: false, q: '', a: '' }
+      }
+    };
+
+    /* =====================================================
+       MEMORY INTERCEPTOR · compressImage(file)
+       Every image is decoded off-DOM, drawn onto a canvas at
+       ≤1200px wide, and re-encoded as WebP (JPEG fallback for
+       browsers that can't encode WebP). The original file is
+       never rendered, so phones never hold full-size bitmaps.
+       ===================================================== */
+    async function decodeImage(file) {
+      if ('createImageBitmap' in window) {
+        try {
+          const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+          return { src: bmp, w: bmp.width, h: bmp.height, close: () => bmp.close() };
+        } catch (_) { /* fall through to <img> decoding */ }
+      }
+      const url = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+        await img.decode();
+        return { src: img, w: img.naturalWidth, h: img.naturalHeight, close: () => { img.src = ''; URL.revokeObjectURL(url); } };
+      } catch (err) {
+        URL.revokeObjectURL(url);
+        throw new Error("This image format can't be read on this device");
+      }
+    }
+
+    const canvasToBlob = (canvas, type, q) => new Promise(res => canvas.toBlob(res, type, q));
+
+    async function compressImage(file) {
+      if (!file || !/^image\//i.test(file.type) || /svg/i.test(file.type)) throw new Error('Not a supported image');
+      if (file.size > LIMITS.srcImageBytes) throw new Error('Image is over 30 MB');
+
+      const dec = await decodeImage(file);
+      let canvas;
+      try {
+        if (!dec.w || !dec.h) throw new Error('Image has no size');
+        const scale = Math.min(1, LIMITS.maxWidth / dec.w, LIMITS.maxHeight / dec.h);
+        const w = Math.max(1, Math.round(dec.w * scale));
+        const h = Math.max(1, Math.round(dec.h * scale));
+
+        canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');   // CanvasRenderingContext2D
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(dec.src, 0, 0, w, h);
+
+        let blob = await canvasToBlob(canvas, 'image/webp', LIMITS.quality);
+        if (!blob || blob.type !== 'image/webp') {
+          // Browser can't encode WebP (it silently returns PNG): use JPEG on a white background
+          ctx.globalCompositeOperation = 'destination-over';
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalCompositeOperation = 'source-over';
+          blob = await canvasToBlob(canvas, 'image/jpeg', LIMITS.quality);
+        }
+        if (!blob) throw new Error('Could not compress this image');
+
+        return {
+          blob, url: URL.createObjectURL(blob), width: w, height: h,
+          type: blob.type, size: blob.size, originalSize: file.size, name: clean(file.name, 80)
+        };
+      } finally {
+        dec.close();
+        if (canvas) { canvas.width = 0; canvas.height = 0; }   // release the pixel buffer right away
+      }
+    }
+    window.compressImage = compressImage;
+
+    /* =====================================================
+       PHOTO UPLOADER
+       ===================================================== */
+    let compressing = false;
+
+    async function addPhotos(fileList) {
+      if (compressing) { toast('Hang on, still optimizing…'); return; }
+      const files = Array.from(fileList || []).filter(f => /^image\//i.test(f.type));
+      if (!files.length) { toast('Please choose image files'); return; }
+      const room = LIMITS.photos - state.photos.length;
+      if (room <= 0) { toast(`You've reached the ${LIMITS.photos}-photo limit`); return; }
+      if (files.length > room) toast(`Only ${room} more photo${room > 1 ? 's' : ''} fit, extras skipped`);
+
+      compressing = true;
+      const batch = files.slice(0, room);
+      let failed = 0;
+      for (let i = 0; i < batch.length; i++) {
+        $('#photo-status').textContent = `Optimizing ${i + 1} of ${batch.length}…`;
+        try {
+          const p = await compressImage(batch[i]);
+          p.id = uid();
+          state.photos.push(p);
+          renderPhotos();
+          rebuildPreview();
+        } catch (err) {
+          failed++;
+          toast(`Skipped “${clean(batch[i].name, 24)}”: ${err.message}`, 3200);
+        }
+        await yieldToUI();   // let the browser repaint and collect garbage between images
+      }
+      compressing = false;
+      renderPhotos();
+      if (failed && failed === batch.length) $('#photo-status').textContent = '';
+    }
+
+    function removePhoto(id) {
+      const i = state.photos.findIndex(p => p.id === id);
+      if (i < 0) return;
+      URL.revokeObjectURL(state.photos[i].url);
+      state.photos.splice(i, 1);
+      renderPhotos();
+      rebuildPreview();
+    }
+
+    function renderPhotos() {
+      const grid = $('#photo-grid');
+      grid.replaceChildren();
+      state.photos.forEach((p, i) => {
+        grid.append(el('div', { class: 'thumb' },
+          el('img', { src: p.url, alt: `Photo ${i + 1}`, width: p.width, height: p.height, decoding: 'async' }),
+          el('span', { class: 'badge', text: fmtBytes(p.size) }),
+          el('button', { type: 'button', class: 'rm', 'aria-label': `Remove photo ${i + 1}`, text: '×', onclick: () => removePhoto(p.id) })
+        ));
+      });
+      const n = state.photos.length;
+      const full = n >= LIMITS.photos;
+      $('#photo-counter').textContent = `${n} / ${LIMITS.photos}`;
+      $('#photo-counter').classList.toggle('full', full);
+      $('#photo-drop').setAttribute('aria-disabled', String(full));
+      $('#in-photos').disabled = full;
+
+      if (!compressing) {
+        if (n) {
+          const before = state.photos.reduce((s, p) => s + p.originalSize, 0);
+          const after = state.photos.reduce((s, p) => s + p.size, 0);
+          const saved = Math.max(0, Math.round((1 - after / before) * 100));
+          $('#photo-status').textContent = `✅ ${fmtBytes(before)} → ${fmtBytes(after)} (${saved}% smaller)`;
+        } else {
+          $('#photo-status').textContent = '';
+        }
+      }
+    }
+
+    /* =====================================================
+       AUDIO + VIDEO (1 each, size-capped)
+       ===================================================== */
+    function setSingle(kind, file) {
+      if (!file) return;
+      const max = kind === 'audio' ? LIMITS.audioBytes : LIMITS.videoBytes;
+      if (!file.type.startsWith(kind + '/')) { toast(`Please choose an ${kind} file`); return; }
+      if (file.size > max) { toast(`That ${kind} is ${fmtBytes(file.size)}; the limit is ${fmtBytes(max)}`, 3400); return; }
+      if (state[kind]) URL.revokeObjectURL(state[kind].url);
+      state[kind] = { file, url: URL.createObjectURL(file), name: clean(file.name, 80), size: file.size };
+      renderSingle(kind);
+    }
+    function removeSingle(kind) {
+      if (state[kind]) URL.revokeObjectURL(state[kind].url);
+      state[kind] = null;
+      renderSingle(kind);
+    }
+    function renderSingle(kind) {
+      const slot = $(`#${kind}-slot`);
+      const item = state[kind];
+      slot.replaceChildren();
+      $(`#${kind}-counter`).textContent = `${item ? 1 : 0} / 1`;
+      $(`#${kind}-counter`).classList.toggle('full', !!item);
+      $(`#${kind}-drop`).setAttribute('aria-disabled', String(!!item));
+      $(`#in-${kind}`).disabled = !!item;
+      if (!item) return;
+      const media = kind === 'audio'
+        ? el('audio', { controls: true, src: item.url, preload: 'metadata' })
+        : el('video', { controls: true, src: item.url, preload: 'metadata', playsinline: true, muted: true });
+      slot.append(el('div', { class: 'media-item glass' },
+        el('div', { class: 'media-meta' }, el('span', { class: 'media-name', text: item.name }), el('span', { class: 'media-size', text: fmtBytes(item.size) })),
+        media,
+        el('button', { type: 'button', class: 'btn rm-btn', text: 'Remove', onclick: () => removeSingle(kind) })
+      ));
+    }
+
+    /* ---------- File input + drag & drop wiring ---------- */
+    $('#in-photos').addEventListener('change', e => { addPhotos(e.target.files); e.target.value = ''; });
+    $('#in-audio').addEventListener('change',  e => { setSingle('audio', e.target.files[0]); e.target.value = ''; });
+    $('#in-video').addEventListener('change',  e => { setSingle('video', e.target.files[0]); e.target.value = ''; });
+
+    [['photo', files => addPhotos(files)],
+     ['audio', files => setSingle('audio', files[0])],
+     ['video', files => setSingle('video', files[0])]].forEach(([k, handler]) => {
+      const zone = $(`#${k}-drop`);
+      ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('drag'); }));
+      ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('drag'); }));
+      zone.addEventListener('drop', e => handler(e.dataTransfer.files));
+    });
+
+    /* =====================================================
+       FORM BINDING (text fields)
+       ===================================================== */
+    const MAX = { recipient: 40, sender: 40, birthDate: 10, birthTime: 5, letter: 1200, coupon: 60 };
+    const bday = $('#in-bdate');
+    const d = new Date();
+    bday.max = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+    $('#view-creator').addEventListener('input', e => {
+      const t = e.target;
+      const key = t.dataset && t.dataset.bind;
+      if (!key) return;
+      if (key.startsWith('coupon')) state.coupons[Number(key.slice(6))] = clean(t.value, MAX.coupon);
+      else state[key] = clean(t.value, MAX[key] || 100);
+      if (key === 'letter') $('#letter-count').textContent = `${state.letter.length} / ${MAX.letter}`;
+      updatePublishState();
+      updatePreviewText();
+    });
+
+    /* =====================================================
+       HYBRID LAYOUT CONTROLS: presets + advanced sliders
+       ===================================================== */
+    const PRESETS = {
+      messy:  { label: '🗂 The Messy Desk', layout: 'scrapbook', params: { scrapOverlap: 55, scrapRotation: 20 } },
+      neat:   { label: '🧱 The Neat Grid',  layout: 'scrapbook', params: { scrapOverlap: 0,  scrapRotation: 0 } },
+      cosmos: { label: '🪐 Cosmic Orbit',   layout: 'orbit',     params: { orbitRadius: 36, orbitTilt: 60, orbitSpeed: 4 } },
+      party:  { label: '🎏 Party Garland',  layout: 'garland',   params: { garlandDip: 45, garlandGravity: 55 } }
+    };
+    const SLIDERS = [
+      { g: 'orbit',     k: 'orbitRadius',    label: 'Orbit radius',      min: 15, max: 40, fmt: v => v + '%' },
+      { g: 'orbit',     k: 'orbitTilt',      label: 'Orbit tilt',        min: 10, max: 80, fmt: v => v + '°' },
+      { g: 'orbit',     k: 'orbitSpeed',     label: 'Orbit speed',       min: 1,  max: 10, fmt: v => v + ' / 10' },
+      { g: 'scrapbook', k: 'scrapOverlap',   label: 'Overlap',           min: 0,  max: 60, fmt: v => v + '%' },
+      { g: 'scrapbook', k: 'scrapRotation',  label: 'Chaos (rotation)',  min: 0,  max: 25, fmt: v => '±' + v + '°' },
+      { g: 'garland',   k: 'garlandDip',     label: 'Dip',               min: 0,  max: 80, fmt: v => String(v) },
+      { g: 'garland',   k: 'garlandGravity', label: 'Gravity',           min: 0,  max: 100, fmt: v => v + '%' }
+    ];
+    const sliderUI = {};
+
+    const host = $('#slider-host');
+    ['orbit', 'scrapbook', 'garland'].forEach(g => host.append(el('div', { class: 'slider-group', 'data-group': g })));
+    SLIDERS.forEach(s => {
+      const out = el('output', { text: s.fmt(state.params[s.k]) });
+      const input = el('input', { type: 'range', id: `sl-${s.k}`, min: s.min, max: s.max, step: 1, value: state.params[s.k] });
+      input.addEventListener('input', () => {
+        state.params[s.k] = Number(input.value);
+        out.textContent = s.fmt(state.params[s.k]);
+        if (pvEngine) pvEngine.update(state.params);
+      });
+      sliderUI[s.k] = { input, out, s };
+      $(`.slider-group[data-group="${s.g}"]`, host).append(el('div', { class: 'slider-row' }, el('label', { for: `sl-${s.k}` }, s.label, out), input));
+    });
+
+    function syncSliders() {
+      Object.values(sliderUI).forEach(({ input, out, s }) => { input.value = state.params[s.k]; out.textContent = s.fmt(state.params[s.k]); });
+    }
+    function setLayout(name) {
+      state.layout = name;
+      $$('#layout-seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === name)));
+      $$('.slider-group', host).forEach(g => { g.hidden = g.dataset.group !== name; });
+      rebuildPreview();
+    }
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      Object.assign(state.params, p.params);
+      syncSliders();
+      setLayout(p.layout);
+      toast(`${p.label} applied`);
+    }
+
+    Object.entries(PRESETS).forEach(([key, p]) => $('#preset-chips').append(el('button', { type: 'button', class: 'chip', text: p.label, onclick: () => applyPreset(key) })));
+    $('#layout-seg').addEventListener('click', e => { const b = e.target.closest('button[data-layout]'); if (b) setLayout(b.dataset.layout); });
+
+    /* =====================================================
+       UNLOCK QUESTIONS
+       ===================================================== */
+    const SPHERES = [
+      { k: 'party',    icon: '🎂', name: 'The Party',    ph: 'e.g. What flavour is my favourite cake?' },
+      { k: 'memories', icon: '📸', name: 'The Memories', ph: 'e.g. Where did we first meet?' },
+      { k: 'message',  icon: '💌', name: 'The Message',  ph: 'e.g. What nickname do I call you?' }
+    ];
+    SPHERES.forEach(s => {
+      const lock = state.locks[s.k];
+      const chk = el('input', { type: 'checkbox', class: 'switch', id: `lock-${s.k}` });
+      const qIn = el('input', { class: 'input', id: `q-${s.k}`, maxlength: 120, placeholder: s.ph, autocomplete: 'off' });
+      const aIn = el('input', { class: 'input', id: `a-${s.k}`, maxlength: 60, placeholder: 'Correct answer', autocomplete: 'off' });
+      const fields = el('div', { class: 'stack', hidden: true },
+        el('div', { class: 'field' }, el('label', { for: `q-${s.k}`, text: 'Question' }), qIn),
+        el('div', { class: 'field' }, el('label', { for: `a-${s.k}`, text: 'Answer' }), aIn));
+      chk.addEventListener('change', () => { lock.on = chk.checked; fields.hidden = !chk.checked; updatePreviewSpheres(); });
+      qIn.addEventListener('input', () => { lock.q = clean(qIn.value, 120); updatePreviewSpheres(); });
+      aIn.addEventListener('input', () => { lock.a = clean(aIn.value, 60); updatePreviewSpheres(); });
+      $('#lock-list').append(el('div', { class: 'lock-box glass' },
+        el('div', { class: 'lock-head' }, el('label', { for: `lock-${s.k}` }, `${s.icon} ${s.name}`), chk), fields));
+    });
+
+    /* =====================================================
+       LIVE MOCKUP PREVIEW
+       Uses the same Wishprise.memory engine as the recipient's
+       Memories scene, so the preview is the real thing.
+       ===================================================== */
+    const pvStage = $('#pv-stage');
+    let pvEngine = null;
+
+    function updatePreviewText() {
+      $('#pv-title').textContent = state.recipient ? `Happy Birthday, ${state.recipient}! 🎈` : 'Happy Birthday! 🎈';
+      $('#pv-sub').textContent = state.sender ? `A surprise from ${state.sender}` : 'Something special is waiting for you…';
+    }
+    function updatePreviewSpheres() {
+      const box = $('#pv-spheres');
+      box.replaceChildren();
+      SPHERES.forEach(s => {
+        const l = state.locks[s.k];
+        const sphere = el('div', { class: 'pv-sphere', text: s.icon });
+        if (l.on && l.q && l.a) sphere.append(el('span', { class: 'lock', text: '🔒' }));
+        box.append(sphere);
+      });
+    }
+    function rebuildPreview() {
+      if (pvEngine) pvEngine.destroy();
+      pvEngine = window.Wishprise.memory.mount(pvStage, state.photos.map(p => ({ url: p.url })), state.layout, state.params, { interactive: false });
+    }
+
+    /* =====================================================
+       PUBLISH (payload only; the API arrives in Phase 5)
+       ===================================================== */
+    const publishBtn = $('#btn-publish');
+    function updatePublishState() { publishBtn.disabled = !state.recipient.trim(); }
+
+    function buildPayload() {
+      const locks = {};
+      SPHERES.forEach(s => {
+        const l = state.locks[s.k];
+        if (l.on && l.q.trim() && l.a.trim()) locks[s.k] = { question: l.q.trim(), answer: l.a.trim() };
+      });
+      return {
+        v: 1,
+        theme: document.documentElement.dataset.theme,
+        recipient: state.recipient.trim(),
+        sender: state.sender.trim(),
+        birthDate: state.birthDate,
+        birthTime: state.birthTime,
+        letter: state.letter.trim(),
+        coupons: state.coupons.map(c => c.trim()).filter(Boolean),
+        layout: state.layout,
+        params: { ...state.params },
+        locks,
+        counts: { photos: state.photos.length, audio: state.audio ? 1 : 0, video: state.video ? 1 : 0 },
+        bgImage: !!(window.Wishprise.bg && window.Wishprise.bg.image),
+        bgDim: window.Wishprise.bg ? window.Wishprise.bg.dim : 45,
+        magazine: window.Wishprise.magCfg ? { ...window.Wishprise.magCfg } : { enabled: false }
+      };
+    }
+    // Blobs/files that Phase 5 will upload to Cloudinary using signed parameters
+    const getUploadQueue = () => ({
+      photos: state.photos.map(p => ({ blob: p.blob, type: p.type, name: p.name })),
+      audio: state.audio ? state.audio.file : null,
+      video: state.video ? state.video.file : null,
+      bgImage: (window.Wishprise.bg && window.Wishprise.bg.image) ? window.Wishprise.bg.image.blob : null
+    });
+
+
+    /* ---------- Init ---------- */
+    window.Wishprise.studio = { state, buildPayload, getUploadQueue, compressImage, LIMITS };
+    setLayout(state.layout);
+    updatePreviewText();
+    updatePreviewSpheres();
+    updatePublishState();
+  })();
+  </script>
+  <script>
+  /* =====================================================
+     PHASE 3 SCRIPT: photo background, 3-Sphere Hub, unlock
+     questions, Cake scene (confetti + Life Odometer),
+     Message scene (typed letter, scratch-off coupons,
+     voice-note recorder)
+     ===================================================== */
+  (() => {
+    'use strict';
+    const W = window.Wishprise;
+    const { $, $$, toast, showScene } = W;
+    const root = document.documentElement;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function el(tag, props = {}, ...kids) {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+        else if (v === true) n.setAttribute(k, '');
+        else if (v !== false && v != null) n.setAttribute(k, v);
+      }
+      kids.forEach(c => n.append(c));
+      return n;
+    }
+
+    /* =====================================================
+       A. PHOTO BACKGROUND (creator)
+       The photo goes through compressImage() (max 1200px WebP)
+       and is dimmed by a slider so text stays readable.
+       ===================================================== */
+    const bg = { image: null, dim: 45 };
+    W.bg = bg;
+    const bgBtn = $('#bg-image-btn');
+    let bgBusy = false;
+
+    function showBgControls(on) { $('#card-bgphoto').hidden = !on; bgBtn.setAttribute('aria-pressed', String(on)); }
+
+    async function setBgImage(file) {
+      if (!file || bgBusy) return;
+      bgBusy = true;
+      bgBtn.setAttribute('aria-busy', 'true');
+      try {
+        const img = await window.compressImage(file);
+        if (bg.image) URL.revokeObjectURL(bg.image.url);
+        bg.image = img;
+        root.style.setProperty('--bg-image', `url("${img.url}")`);
+        root.style.setProperty('--bg-dim', String(bg.dim / 100));
+        root.dataset.bg = 'image';
+        if (root.dataset.theme === 'candy') W.setTheme('midnight');   // light-text themes only on photos
+        showBgControls(true);
+        toast('Photo background applied 🖼️');
+      } catch (err) {
+        toast(`Couldn't use that photo: ${err.message}`, 3200);
+      } finally {
+        bgBusy = false;
+        bgBtn.removeAttribute('aria-busy');
+      }
+    }
+    function clearBgImage() {
+      if (bg.image) URL.revokeObjectURL(bg.image.url);
+      bg.image = null;
+      root.style.removeProperty('--bg-image');
+      delete root.dataset.bg;
+      showBgControls(false);
+    }
+
+    bgBtn.addEventListener('click', () => $('#in-bg-image').click());
+    $('#in-bg-image').addEventListener('change', e => { setBgImage(e.target.files[0]); e.target.value = ''; });
+    $('#bg-image-remove').addEventListener('click', clearBgImage);
+    $('#bg-dim').addEventListener('input', e => {
+      bg.dim = Number(e.target.value);
+      root.style.setProperty('--bg-dim', String(bg.dim / 100));
+      $('#bg-dim-out').textContent = bg.dim + '%';
+    });
+    // choosing a built-in theme swaps the photo out (Phase 1's handler has already applied the theme)
+    $('#theme-grid').addEventListener('click', e => { if (e.target.closest('.theme-swatch') && bg.image) clearBgImage(); });
+
+    /* =====================================================
+       B. VIEWER STATE + HELPERS
+       ===================================================== */
+    const SCENE_OF = { party: 'cake', memories: 'memories', message: 'message' };
+    const viewer = {
+      data: null, unlocked: new Set(), blown: false, birth: null, odoTimer: 0,
+      typeToken: 0, typeTimer: 0, skipTyping: null, revealed: false,
+      letterText: '', coupons: [], reaction: null
+    };
+    const pad2 = n => String(n).padStart(2, '0');
+
+    function themeColors() {
+      const cs = getComputedStyle(root);
+      return [cs.getPropertyValue('--accent').trim(), cs.getPropertyValue('--accent-2').trim(), '#ffffff', '#ff7ac6', '#ffd166', '#7dd3fc'].filter(Boolean);
+    }
+    function fireConfetti(opts) {
+      if (typeof window.confetti !== 'function') return;   // CDN not loaded (offline): skip silently
+      window.confetti({ disableForReducedMotion: true, zIndex: 300, colors: themeColors(), ...opts });
+    }
+
+    function parseBirth(d, t) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d || '');
+      if (!m) return null;
+      const [hh, mm] = /^\d{2}:\d{2}$/.test(t || '') ? t.split(':').map(Number) : [0, 0];
+      const dt = new Date(+m[1], +m[2] - 1, +m[3], hh, mm);
+      return (isNaN(dt) || dt > new Date()) ? null : dt;
+    }
+    function breakdown(birth, now) {
+      let y = now.getFullYear() - birth.getFullYear();
+      let mo = now.getMonth() - birth.getMonth();
+      let d = now.getDate() - birth.getDate();
+      let h = now.getHours() - birth.getHours();
+      let mi = now.getMinutes() - birth.getMinutes();
+      let s = now.getSeconds() - birth.getSeconds();
+      if (s < 0)  { s += 60; mi--; }
+      if (mi < 0) { mi += 60; h--; }
+      if (h < 0)  { h += 24; d--; }
+      if (d < 0)  { d += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); mo--; }
+      if (mo < 0) { mo += 12; y--; }
+      return { y, mo, d, h, mi, s, totalDays: Math.floor((now - birth) / 86400000) };
+    }
+
+    /* =====================================================
+       C. HUB + UNLOCK QUESTIONS
+       ===================================================== */
+    const normAnswer = s => {
+      const raw = String(s ?? '');
+      const n = raw.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase()
+        .replace(/['’`]/g, '')                      // don't → dont
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')          // other punctuation → space (choco-late → choco late)
+        .replace(/\s+/g, ' ').trim();
+      return n || raw.trim().toLowerCase();
+    };
+    const sameAnswer = (a, b) => normAnswer(a) === normAnswer(b);
+
+    const modal = $('#unlock-modal'), form = $('#unlock-form'), answerIn = $('#um-answer');
+    let pending = null, lastFocus = null;
+    const WRONG = ['Not quite, try again 💭', 'Hmm, think harder 🤔', 'So close… maybe? 😄', 'Nope! You know this one 💫'];
+
+    function askQuestion(key, lock) {
+      pending = { key, lock };
+      lastFocus = document.activeElement;
+      $('#um-q').textContent = lock.question;
+      $('#um-err').textContent = '';
+      $('#um-icon').textContent = '🔒';
+      answerIn.value = '';
+      modal.hidden = false;
+      setTimeout(() => answerIn.focus(), 50);
+    }
+    function closeModal() {
+      modal.hidden = true;
+      pending = null;
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    function markUnlocked(key) {
+      const s = $(`.sphere[data-sphere="${key}"]`);
+      if (!s) return;
+      s.classList.remove('locked');
+      s.classList.add('unlocked');
+      $('.lock-badge', s).hidden = true;
+      s.setAttribute('aria-label', s.querySelector('.s-label').textContent);
+    }
+    function enter(key) { showScene(SCENE_OF[key]); }
+
+    function openSphere(key) {
+      const lock = viewer.data && viewer.data.payload.locks && viewer.data.payload.locks[key];
+      if (lock && !viewer.unlocked.has(key)) askQuestion(key, lock);
+      else enter(key);
+    }
+    $('#hub-spheres').addEventListener('click', e => {
+      const s = e.target.closest('.sphere');
+      if (s) openSphere(s.dataset.sphere);
+    });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!pending) return;
+      if (sameAnswer(answerIn.value, pending.lock.answer)) {
+        const key = pending.key;
+        viewer.unlocked.add(key);
+        $('#um-icon').textContent = '🔓';
+        $('#um-err').textContent = '';
+        markUnlocked(key);
+        fireConfetti({ particleCount: 60, spread: 70, origin: { y: 0.5 } });
+        setTimeout(() => { closeModal(); enter(key); }, 650);
+      } else {
+        $('#um-err').textContent = WRONG[Math.floor(Math.random() * WRONG.length)];
+        form.classList.remove('shake');
+        void form.offsetWidth;            // restart the shake animation
+        form.classList.add('shake');
+        answerIn.select();
+      }
+    });
+    $('#um-cancel').addEventListener('click', closeModal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeModal(); });
+
+    /* =====================================================
+       D. CAKE SCENE: blow out candles → confetti → odometer
+       ===================================================== */
+    const cakeSvg = $('#cake-svg');
+
+    function setupCake(p) {
+      viewer.birth = parseBirth(p.birthDate, p.birthTime);
+      const age = viewer.birth ? breakdown(viewer.birth, new Date()).y : null;
+      $('#cake-age-text').textContent = age !== null ? String(age) : '🎉';
+      relight();
+    }
+    function relight() {
+      viewer.blown = false;
+      clearInterval(viewer.odoTimer);
+      cakeSvg.classList.remove('out');
+      $('#cake-btn').setAttribute('aria-pressed', 'false');
+      $('#age-reveal').hidden = true;
+      $('#cake-relight').hidden = true;
+      $('#cake-hint').textContent = 'Make a wish, then tap the cake to blow out the candles 🕯️';
+    }
+    function blowOut() {
+      if (viewer.blown) return;
+      viewer.blown = true;
+      cakeSvg.classList.add('out');
+      $('#cake-btn').setAttribute('aria-pressed', 'true');
+      $('#cake-hint').textContent = 'Wish made! 🎉🎉🎉';
+      $('#cake-relight').hidden = false;
+      setTimeout(() => {
+        fireConfetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+        setTimeout(() => {
+          fireConfetti({ particleCount: 70, angle: 60, spread: 60, origin: { x: 0, y: 0.7 } });
+          fireConfetti({ particleCount: 70, angle: 120, spread: 60, origin: { x: 1, y: 0.7 } });
+        }, 250);
+        revealAge();
+      }, 450);
+    }
+    $('#cake-btn').addEventListener('click', blowOut);
+    $('#cake-relight').addEventListener('click', relight);
+
+    const ODO_KEYS = ['y', 'mo', 'd', 'h', 'mi', 's', 'totalDays'];
+    function paintOdo(v) {
+      $('#odo-y').textContent = v.y;
+      $('#odo-mo').textContent = v.mo;
+      $('#odo-d').textContent = v.d;
+      $('#odo-h').textContent = pad2(v.h);
+      $('#odo-mi').textContent = pad2(v.mi);
+      $('#odo-s').textContent = pad2(v.s);
+      $('#age-num').textContent = v.y;
+      $('#odo-total').textContent = `That's ${v.totalDays.toLocaleString()} days of you being you 💛`;
+    }
+    function startTicker() {
+      clearInterval(viewer.odoTimer);
+      viewer.odoTimer = setInterval(() => {
+        if (!$('#scene-cake').classList.contains('active')) { clearInterval(viewer.odoTimer); return; }
+        paintOdo(breakdown(viewer.birth, new Date()));
+      }, 1000);
+    }
+    function revealAge() {
+      const box = $('#age-reveal');
+      box.hidden = false;
+      const hasBirth = !!viewer.birth;
+      $('#age-big').hidden = !hasBirth;
+      $('#odo-wrap').hidden = !hasBirth;
+      $('#age-fallback').hidden = hasBirth;
+      if (!hasBirth) return;
+
+      const target = breakdown(viewer.birth, new Date());
+      if (reduceMotion.matches) { paintOdo(target); startTicker(); return; }
+      const t0 = performance.now(), dur = 1600;
+      (function step(now) {
+        const k = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - k, 3);
+        const v = {};
+        ODO_KEYS.forEach(key => { v[key] = Math.round(target[key] * ease); });
+        paintOdo(v);
+        if (k < 1) requestAnimationFrame(step); else startTicker();
+      })(t0);
+    }
+
+    /* =====================================================
+       E. MESSAGE SCENE: typed letter, scratch coupons, recorder
+       ===================================================== */
+    function resetMessage() {
+      viewer.typeToken++;
+      clearTimeout(viewer.typeTimer);
+      viewer.skipTyping = null;
+      viewer.revealed = false;
+      $('#envelope-wrap').hidden = false;
+      $('#letter').hidden = true;
+      $('#letter').classList.remove('typing');
+      $('#letter-body').textContent = '';
+      $('#coupons').hidden = true;
+      $('#recorder').hidden = true;
+      $('#media-extra').hidden = true;
+    }
+    function setupMessage(p) {
+      resetMessage();
+      viewer.letterText = (p.letter || '').trim() || 'Wishing you the happiest birthday ever! 🎉\nMay this year be full of joy, laughter and everything you hope for.';
+      $('#letter-to').textContent = p.recipient ? `Dear ${p.recipient},` : 'Dear you,';
+      $('#letter-from').textContent = p.sender ? `With love, ${p.sender} 💛` : '';
+      // the sender's optional voice note + video (URLs are validated Cloudinary links, or local blobs in preview)
+      const mx = (viewer.data && viewer.data.media) || {};
+      [['audio', '#mx-audio', '#mx-audio-box'], ['video', '#mx-video', '#mx-video-box']].forEach(([k, mediaSel, boxSel]) => {
+        const m = $(mediaSel);
+        m.pause();
+        if (mx[k]) { m.src = mx[k]; $(boxSel).hidden = false; } else { m.removeAttribute('src'); m.load(); $(boxSel).hidden = true; }
+      });
+      const host = $('#coupon-list');
+      host.replaceChildren();
+      viewer.coupons = [];
+      (p.coupons || []).forEach(txt => {
+        const canvas = el('canvas');
+        host.append(el('div', { class: 'coupon' },
+          el('div', { class: 'coupon-prize' }, el('span', { class: 'coupon-icon', text: '🎁', 'aria-hidden': 'true' }), el('span', { text: txt })),
+          canvas));
+        viewer.coupons.push(canvas);
+      });
+    }
+
+    function typeLetter(text) {
+      const body = $('#letter-body'), letter = $('#letter');
+      const token = ++viewer.typeToken;
+      let i = 0;
+      const done = () => {
+        clearTimeout(viewer.typeTimer);
+        if (token !== viewer.typeToken) return;
+        body.textContent = text;
+        letter.classList.remove('typing');
+        viewer.skipTyping = null;
+        revealAfterLetter();
+      };
+      if (reduceMotion.matches) { done(); return; }
+      letter.classList.add('typing');
+      viewer.skipTyping = done;
+      (function step() {
+        if (token !== viewer.typeToken) return;
+        i++;
+        body.textContent = text.slice(0, i);
+        if (i >= text.length) { done(); return; }
+        viewer.typeTimer = setTimeout(step, /[.,!?\n]/.test(text[i - 1]) ? 160 : 26);
+      })();
+    }
+    $('#letter').addEventListener('click', () => { if (viewer.skipTyping) viewer.skipTyping(); });
+    $('#envelope-btn').addEventListener('click', () => {
+      $('#envelope-wrap').hidden = true;
+      $('#letter').hidden = false;
+      typeLetter(viewer.letterText);
+    });
+
+    function revealAfterLetter() {
+      if (viewer.revealed) return;
+      viewer.revealed = true;
+      if (viewer.coupons.length) {
+        $('#coupons').hidden = false;
+        setTimeout(() => viewer.coupons.forEach(initScratch), 60);   // wait one layout pass so canvases have a size
+      }
+      $('#recorder').hidden = false;
+      if (viewer.data && viewer.data.media && (viewer.data.media.audio || viewer.data.media.video)) $('#media-extra').hidden = false;
+      setTimeout(() => { const t = viewer.coupons.length ? $('#coupons') : $('#recorder'); t.scrollIntoView({ behavior: reduceMotion.matches ? 'auto' : 'smooth', block: 'nearest' }); }, 120);
+    }
+
+    /* ---- Scratch-off foil (canvas + destination-out) ---- */
+    function initScratch(canvas) {
+      const card = canvas.parentElement;
+      const rect = card.getBoundingClientRect();
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const w = Math.round(rect.width), h = Math.round(rect.height);
+      if (!w || !h) return;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+      canvas.classList.remove('done');
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+
+      // silver foil with a little sparkle
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, '#dfe3ee'); g.addColorStop(.5, '#a9b0c6'); g.addColorStop(1, '#e9ecf4');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 140; i++) {
+        ctx.fillStyle = `rgba(255,255,255,${(Math.random() * .5).toFixed(2)})`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+      }
+      ctx.fillStyle = 'rgba(60,60,95,.6)';
+      ctx.font = '700 15px Poppins, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('✨ SCRATCH HERE ✨', w / 2, h / 2);
+
+      ctx.globalCompositeOperation = 'destination-out';   // painting now erases the foil
+      ctx.lineWidth = 34; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      let drawing = false, last = null, moves = 0, finished = false;
+      const pos = e => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      const dot = p => { ctx.beginPath(); ctx.arc(p.x, p.y, 17, 0, Math.PI * 2); ctx.fill(); };
+      const stroke = p => { ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); last = p; };
+
+      function check() {
+        if (finished) return;
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let clear = 0, total = 0;
+        for (let i = 3; i < data.length; i += 4 * 23) { total++; if (data[i] < 40) clear++; }
+        if (clear / total > 0.55) {
+          finished = true;
+          canvas.classList.add('done');
+          const r = card.getBoundingClientRect();
+          fireConfetti({ particleCount: 45, spread: 65, startVelocity: 28, origin: { x: (r.left + r.width / 2) / window.innerWidth, y: Math.min(.9, (r.top + r.height / 2) / window.innerHeight) } });
+        }
+      }
+      canvas.addEventListener('pointerdown', e => { if (finished) return; drawing = true; canvas.setPointerCapture(e.pointerId); last = pos(e); dot(last); e.preventDefault(); });
+      canvas.addEventListener('pointermove', e => { if (!drawing || finished) return; stroke(pos(e)); if (++moves % 8 === 0) check(); });
+      const end = () => { if (!drawing) return; drawing = false; check(); };
+      canvas.addEventListener('pointerup', end);
+      canvas.addEventListener('pointercancel', end);
+    }
+
+    /* ---- Voice-note recorder (reaction capture) ---- */
+    const REC_MAX_SEC = 30;
+    let mediaRec = null, recStream = null, recTick = 0, recStart = 0;
+    const recBtn = $('#rec-btn'), recAudio = $('#rec-audio'), recStatus = $('#rec-status');
+
+    function stopRecording() { if (mediaRec && mediaRec.state === 'recording') mediaRec.stop(); }
+    async function startRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { toast("Recording isn't supported in this browser"); return; }
+      try { recStream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+      catch (_) { toast('Microphone permission was denied'); return; }
+      const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+      const chunks = [];
+      mediaRec = new MediaRecorder(recStream, mime ? { mimeType: mime } : undefined);
+      mediaRec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+      mediaRec.onstop = () => {
+        clearInterval(recTick);
+        recStream.getTracks().forEach(t => t.stop());
+        const blob = new Blob(chunks, { type: mediaRec.mimeType || 'audio/webm' });
+        if (viewer.reaction) URL.revokeObjectURL(viewer.reaction.url);
+        viewer.reaction = { blob, url: URL.createObjectURL(blob), seconds: Math.min(40, Math.round((Date.now() - recStart) / 1000)) };
+        recAudio.src = viewer.reaction.url;
+        recAudio.hidden = false;
+        recBtn.textContent = '🔁 Record again';
+        recBtn.classList.remove('rec-live');
+        recStatus.textContent = '✅ Recorded. Play it back, or record again.';
+        window.dispatchEvent(new CustomEvent('wishprise:reaction'));
+      };
+      recStart = Date.now();
+      mediaRec.start();
+      recAudio.hidden = true;
+      recBtn.textContent = '⏹ Stop recording';
+      recBtn.classList.add('rec-live');
+      recTick = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart) / 1000);
+        recStatus.textContent = `Recording… 0:${pad2(s)} / 0:${pad2(REC_MAX_SEC)}`;
+        if (s >= REC_MAX_SEC) stopRecording();
+      }, 250);
+    }
+    recBtn.addEventListener('click', () => { if (mediaRec && mediaRec.state === 'recording') stopRecording(); else startRecording(); });
+
+    /* =====================================================
+       F. LOAD + SCENE HOOKS
+       ===================================================== */
+    // Phase 4 mounts the layout engine when the Memories scene opens (so it can measure its stage)
+    function setupMemories() { window.dispatchEvent(new CustomEvent('wishprise:loaded')); }
+
+    function load(data) {
+      viewer.data = data;
+      viewer.unlocked = new Set();
+      const p = data.payload;
+      $('#hub-title').textContent = p.recipient ? `Happy Birthday, ${p.recipient}! 🎈` : 'Happy Birthday! 🎈';
+      $('#hub-sub').textContent = p.sender ? `${p.sender} made something special for you…` : 'Something special is waiting for you…';
+      $$('.sphere').forEach(s => {
+        const locked = !!(p.locks && p.locks[s.dataset.sphere]);
+        const name = s.querySelector('.s-label').textContent;
+        s.classList.remove('unlocked');
+        s.classList.toggle('locked', locked);
+        $('.lock-badge', s).hidden = !locked;
+        s.setAttribute('aria-label', locked ? `${name}, locked. Answer a question to open it` : name);
+      });
+      setupCake(p);
+      setupMessage(p);
+      setupMemories();
+      showScene('hub');
+    }
+
+    function loadFromStudio() {
+      const st = W.studio;
+      if (!st) return;
+      const payload = st.buildPayload();
+      if (!payload.recipient) payload.recipient = 'Birthday Star';   // preview fallback
+      load({
+        payload, photoUrls: st.state.photos.map(p => p.url),
+        media: { audio: st.state.audio ? st.state.audio.url : null, video: st.state.video ? st.state.video.url : null }
+      });
+    }
+
+    // Restart the odometer when the cake scene becomes visible again
+    let lastScene = 'hub';
+    new MutationObserver(() => {
+      const active = $$('.scene', $('#viewer-frame')).find(s => s.classList.contains('active'));
+      const name = active && active.dataset.scene;
+      if (!name || name === lastScene) return;
+      lastScene = name;
+      if (name === 'cake' && viewer.blown && viewer.birth) startTicker();
+    }).observe($('#viewer-frame'), { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+    W.viewer = { load, loadFromStudio, getData: () => viewer.data, getReaction: () => viewer.reaction };
+  })();
+  </script>
+  <script>
+  /* =====================================================
+     PHASE 4b SCRIPT: Memories scene wiring, lightbox,
+     Magazine builder (Retro/Indie + High Fashion),
+     preview, and the sequential PDF export
+     ===================================================== */
+  (() => {
+    'use strict';
+    const W = window.Wishprise;
+    const { $, $$, toast } = W;
+
+    function el(tag, props = {}, ...kids) {
+      const n = document.createElement(tag);
+      for (const [k, v] of Object.entries(props)) {
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k.startsWith('on') && typeof v === 'function') n.addEventListener(k.slice(2), v);
+        else if (v === true) n.setAttribute(k, '');
+        else if (v !== false && v != null) n.setAttribute(k, v);
+      }
+      kids.forEach(c => n.append(c));
+      return n;
+    }
+    // all user text goes in through textContent; CSS urls are stripped of quotes/backslashes/newlines
+    const div = (cls, style, text, ...kids) => {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      if (style) d.setAttribute('style', style);
+      if (text != null && text !== '') d.textContent = text;
+      kids.forEach(k => d.append(k));
+      return d;
+    };
+    const cssUrl = u => `url("${String(u).replace(/["\\\n\r]/g, '')}")`;
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const pad2 = n => String(n).padStart(2, '0');
+    const DEFAULT_PARAMS = { orbitRadius: 32, orbitTilt: 55, orbitSpeed: 4, scrapOverlap: 30, scrapRotation: 10, garlandDip: 40, garlandGravity: 50 };
+    const DEFAULT_LETTER = 'Wishing you the happiest birthday ever! 🎉\nMay this year be full of joy, laughter and everything you hope for.';
+
+    /* =====================================================
+       A. RECIPIENT · MEMORIES SCENE + LIGHTBOX
+       ===================================================== */
+    const frameEl = $('#viewer-frame'), stageEl = $('#memory-stage');
+    const lb = $('#lightbox'), lbImg = $('#lb-img');
+    let engine = null;
+
+    function openLightbox(_, item) {
+      lbImg.src = item.url; lbImg.alt = item.alt || 'Memory';
+      lb.hidden = false;
+      $('#lb-close').focus();
+    }
+    function closeLightbox() { lb.hidden = true; lbImg.removeAttribute('src'); }
+    lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('#lb-close')) closeLightbox(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) closeLightbox(); });
+
+    function destroyEngine() { if (engine) { engine.destroy(); engine = null; } }
+    const HINTS = {
+      orbit: 'Drag sideways to spin the orbit · tap a photo to enlarge',
+      scrapbook: 'Drag the polaroids around · tap one to enlarge',
+      garland: 'Tap a photo to enlarge'
+    };
+    function mountViewerMemories() {
+      const data = W.viewer && W.viewer.getData && W.viewer.getData();
+      if (!data) return;
+      destroyEngine();
+      const p = data.payload, urls = data.photoUrls || [];
+      const layout = ['orbit', 'scrapbook', 'garland'].includes(p.layout) ? p.layout : 'scrapbook';
+      engine = W.memory.mount(stageEl, urls.map(url => ({ url })), layout, { ...DEFAULT_PARAMS, ...(p.params || {}) },
+        { interactive: true, onOpen: openLightbox });
+      $('#mem-hint').textContent = urls.length ? HINTS[layout] : 'No photos were added to this surprise.';
+    }
+
+    new MutationObserver(() => {
+      const active = $('#scene-memories').classList.contains('active');
+      if (active && !engine) mountViewerMemories();
+      else if (!active && engine) destroyEngine();      // stops the orbit loop while you're elsewhere
+    }).observe(frameEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
+
+    window.addEventListener('wishprise:loaded', () => {
+      destroyEngine(); closeLightbox();
+      const data = W.viewer.getData();
+      $('#mem-mag-btn').hidden = !(data && data.payload.magazine && data.payload.magazine.enabled);
+    });
+    $('#mem-mag-btn').addEventListener('click', () => {
+      const data = W.viewer.getData();
+      if (data) exportMagazine(data.payload.magazine, data.payload, data.photoUrls || []);
+    });
+
+    /* =====================================================
+       B. CREATOR · MAGAZINE CONTROLS
+       ===================================================== */
+    const mag = W.magCfg = { enabled: true, style: 'retro', title: '', song: '', artist: '' };
+    const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '').slice(0, max);
+
+    function setMagStyle(s) {
+      mag.style = s;
+      $$('#mag-style button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.style === s)));
+      $('#mag-style-note').textContent = s === 'retro'
+        ? 'Cream paper, polaroids, handwritten headlines and a now-playing card.'
+        : 'Full-bleed cover, Bodoni headlines, strict grids and big whitespace.';
+      $('#mag-song-fields').hidden = s !== 'retro';
+    }
+    $('#mag-style').addEventListener('click', e => { const b = e.target.closest('button[data-style]'); if (b) setMagStyle(b.dataset.style); });
+    $('#mag-on').addEventListener('change', e => {
+      mag.enabled = e.target.checked;
+      $('#mag-body').hidden = !mag.enabled;
+    });
+    [['#mag-title', 'title', 60], ['#mag-song', 'song', 50], ['#mag-artist', 'artist', 50]].forEach(([sel, key, max]) =>
+      $(sel).addEventListener('input', e => { mag[key] = clean(e.target.value, max); }));
+    setMagStyle('retro');
+
+    function studioData() {
+      const st = W.studio, payload = st.buildPayload();
+      if (!payload.recipient) payload.recipient = 'Birthday Star';
+      return { payload, urls: st.state.photos.map(p => p.url) };
+    }
+    $('#mag-preview-btn').addEventListener('click', () => { const d = studioData(); openPreview({ ...mag }, d.payload, d.urls); });
+    $('#mag-download-btn').addEventListener('click', () => { const d = studioData(); exportMagazine({ ...mag }, d.payload, d.urls); });
+
+    /* =====================================================
+       C. MAGAZINE BUILDER
+       ===================================================== */
+    function ageOf(dateStr) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr || '');
+      if (!m) return null;
+      const now = new Date();
+      let y = now.getFullYear() - +m[1];
+      if (now.getMonth() + 1 < +m[2] || (now.getMonth() + 1 === +m[2] && now.getDate() < +m[3])) y--;
+      return y >= 0 && y < 130 ? y : null;
+    }
+
+    function context(cfg, p, urls) {
+      const name = clean(p.recipient, 40) || 'You';
+      const photos = urls.slice(0, 15);
+      const letter = String(p.letter || '').trim() || DEFAULT_LETTER;
+      const coupons = (p.coupons || []).slice(0, 3);
+      return {
+        style: cfg.style === 'fashion' ? 'fashion' : 'retro',
+        name, sender: clean(p.sender, 40), age: ageOf(p.birthDate), letter, coupons, photos,
+        cover: photos[0] || null, accent: photos[1] || null, gallery: photos.slice(2),
+        headline: clean(cfg.title, 60).trim() || `Happy Birthday, ${name}!`,
+        song: clean(cfg.song, 50).trim() || 'Happy Birthday To You',
+        artist: clean(cfg.artist, 50).trim() || 'Wishprise Mix',
+        date: new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+      };
+    }
+
+    function photoBox(url, cls, style) {
+      const d = div('mg-photo ' + cls, style + (url ? `background-image:${cssUrl(url)};` : ''));
+      if (!url) { d.classList.add('ph-empty'); d.textContent = '🎈'; }
+      return d;
+    }
+    function runHead(c, label, no) {
+      const head = div('mg-run', '', null,
+        el('div', { class: 'l', text: c.style === 'fashion' ? 'WISHPRISE' : `wishprise zine · nº ${c.age ?? '—'}` }),
+        el('div', { class: 'r', text: label }));
+      return head;
+    }
+    function newPage(c, extra = '') {
+      const pg = div(`a4-page mag-${c.style} ${extra}`);
+      if (c.style === 'retro') pg.append(div('mg-frame'));
+      return pg;
+    }
+    function pageNo(c, pg, n) { pg.append(div('mg-pageno', '', c.style === 'retro' ? `— ${n} —` : String(n))); }
+
+    function coverPage(c) {
+      const pg = newPage(c, 'mg-cover-page');
+      pg.append(photoBox(c.cover, 'mg-hero', ''), div('mg-shade'), div('mg-tape'));
+      pg.append(div('mg-mast', '', c.style === 'fashion' ? 'Wishprise' : 'wishprise zine'));
+      pg.append(div('mg-issue', '', c.style === 'fashion' ? `The Birthday Issue · ${c.date}` : `Issue nº ${c.age ?? '—'} · ${c.date}`));
+      if (c.age !== null) pg.append(div('mg-sticker', '', null, el('span', { class: 'mg-in', text: `turning ${c.age}!` })));
+      const L = c.headline.length;   // headline shrinks with length so it never runs into the caption line
+      const hs = c.style === 'fashion' ? (L <= 22 ? 86 : L <= 34 ? 66 : 52) : (L <= 14 ? 100 : L <= 22 ? 80 : L <= 32 ? 62 : 50);
+      pg.append(div('mg-headline', `font-size:${hs}px;`, c.headline));
+      pg.append(div('mg-deck', '', c.sender ? `A birthday special for ${c.name}, from ${c.sender}` : `A birthday special for ${c.name}`));
+      const bits = [`${c.photos.length} memories`, c.coupons.length ? `${c.coupons.length} treats` : null, 'a letter'].filter(Boolean);
+      pg.append(div('mg-lines', '', bits.join(' · ')));
+      return pg;
+    }
+
+    function letterPage(c, no) {
+      const pg = newPage(c);
+      pg.append(runHead(c, 'A letter', no));
+      pg.append(div('mg-kicker', '', c.style === 'fashion' ? 'The Letter' : 'a note, just for you'));
+      pg.append(div('mg-title', '', c.style === 'fashion' ? `Dear ${c.name}` : `Dear ${c.name},`));
+      const len = c.letter.length;
+      const fs = len > 900 ? 16 : len > 600 ? 18 : 21;   // sized so a 1200-char letter still clears the page number
+      const body = div('mg-body', `font-size:${fs}px;`);
+      body.append(el('span', { class: 'mg-drop', text: c.letter.charAt(0) }), document.createTextNode(c.letter.slice(1)));
+      body.append(div('mg-sign', '', c.sender ? `— ${c.sender}` : ''));
+      pg.append(body);
+      pg.append(photoBox(c.accent || c.cover, 'mg-accent', ''));
+      // pull quote only when it adds something (not when it's the whole letter), and shrinks with its length
+      const quote = (c.letter.match(/^[^.!?\n]{8,110}[.!?]?/) || [''])[0].trim();
+      if (quote && c.letter.length > quote.length + 90) {
+        const q = quote.length, big = c.style === 'fashion' ? [32, 26, 22] : [40, 31, 25];
+        pg.append(div('mg-quote', `font-size:${q <= 50 ? big[0] : q <= 80 ? big[1] : big[2]}px;`, `“${quote}”`));
+      }
+      pageNo(c, pg, no);
+      return pg;
+    }
+
+    const FASHION_RECTS = {
+      1: [[48, 110, 698, 965]],
+      2: [[48, 110, 698, 470], [48, 600, 698, 475]],
+      3: [[48, 110, 430, 965], [492, 110, 254, 476], [492, 599, 254, 476]],
+      4: [[48, 110, 698, 510], [48, 634, 223, 441], [285, 634, 223, 441], [523, 634, 223, 441]]
+    };
+    const RETRO_POLS = {   // [x, y, width, rotation]
+      1: [[147, 170, 500, -2]],
+      2: [[70, 150, 360, -3.5], [372, 520, 360, 3]],
+      3: [[60, 120, 300, -3.5], [430, 150, 300, 3], [235, 540, 300, -1.5]],
+      4: [[56, 110, 290, -4], [440, 96, 290, 3.5], [84, 520, 290, 2.5], [420, 548, 290, -3]]
+    };
+    const CAPS = ['the best day', 'core memory', 'us, always', 'good times', 'pure joy', 'golden hour', 'no filter', 'forever mood', 'this one!', 'on repeat', 'big smiles', 'remember this?', 'happy place'];
+
+    function spotifyCard(c, style) {
+      return div('mg-spot', style, null,
+        photoBox(c.cover, 'art', ''), div('np', '', 'Now playing'), div('st', '', c.song), div('sa', '', c.artist),
+        div('trk'), div('fil'), div('knb'), div('t1', '', '1:24'), div('t2', '', '3:42'), div('play', '', '❚❚'));
+    }
+
+    function galleryPage(c, imgs, startIdx, no, withSpotify) {
+      const pg = newPage(c);
+      pg.append(runHead(c, c.style === 'fashion' ? `Memories · ${no}` : 'the memory wall', no));
+      const k = Math.min(4, Math.max(1, imgs.length));
+      if (c.style === 'fashion') {
+        imgs.forEach((u, i) => {
+          const [x, y, w, h] = FASHION_RECTS[k][i];
+          pg.append(photoBox(u, 'mg-cell', `left:${x}px;top:${y}px;width:${w}px;height:${h}px;`));
+          pg.lastChild.append(div('cp', '', `Nº ${pad2(startIdx + i + 1)}`));
+        });
+      } else {
+        imgs.forEach((u, i) => {
+          const [x, y, w, rot] = RETRO_POLS[k][i];
+          const h = Math.round(w * 1.2);
+          pg.append(div('mg-pol', `left:${x}px;top:${y}px;width:${w}px;height:${h}px;transform:rotate(${rot}deg);`, null,
+            photoBox(u, 'img', ''),
+            div('cap', `top:${Math.round(h * 0.82)}px;font-size:${Math.round(w * 0.11)}px;`, CAPS[(startIdx + i) % CAPS.length]),
+            div('tp', `left:${Math.round(w / 2 - 55)}px;top:-16px;width:110px;height:30px;transform:rotate(${i % 2 ? 4 : -3}deg);`)));
+        });
+        pageNo(c, pg, no);
+        if (withSpotify) pg.append(spotifyCard(c, 'left:117px;top:930px;width:560px;height:158px;transform:rotate(-1.5deg);'));
+      }
+      if (c.style === 'fashion') pageNo(c, pg, no);
+      return pg;
+    }
+
+    function backPage(c, no, spotifyHere) {
+      const pg = newPage(c);
+      pg.append(runHead(c, 'the end', no));
+      const bt = c.coupons.length ? (c.style === 'fashion' ? 'Redeemable Treats' : 'tickets to redeem!') : (c.style === 'fashion' ? 'Until next year' : 'see you next year!');
+      pg.append(div('mg-bk-title', c.style === 'fashion' ? `font-size:${bt.length <= 12 ? 64 : 48}px;` : '', bt));
+      pg.append(div('mg-bk-sub', '', c.coupons.length ? 'Scratch-offs from the app, now in print' : 'The birthday issue · thanks for reading'));
+      c.coupons.forEach((txt, i) => {
+        const y = 300 + i * (c.style === 'fashion' ? 132 : 150);
+        pg.append(div('mg-ticket', `top:${y}px;`, null,
+          div('no', '', c.style === 'fashion' ? pad2(i + 1) : `ticket nº ${pad2(i + 1)}`),
+          div('tx', '', txt),
+          div('st2', '', c.style === 'fashion' ? 'valid always' : 'valid\nforever')));
+      });
+      pg.append(div('mg-foot', '', c.sender ? `With love, ${c.sender}` : 'With love'));
+      if (c.style === 'fashion') {
+        pg.append(div('mg-sound', '', `Soundtrack\n${c.song} — ${c.artist}`));
+        const bars = div('mg-barcode');
+        let x = 0, seed = c.name.length * 7 + 3;
+        while (x < 150) {
+          seed = (seed * 9301 + 49297) % 233280;
+          const w = 1 + Math.floor(seed / 233280 * 4);
+          bars.append(el('i', { style: `left:${x}px;width:${w}px;` }));
+          x += w + 1 + (seed % 3);
+        }
+        bars.append(el('b', { text: 'WISHPRISE · ' + (c.age ?? 'XX') }));
+        pg.append(bars);
+      }
+      pageNo(c, pg, no);
+      if (c.style === 'retro' && spotifyHere) pg.append(spotifyCard(c, 'left:117px;top:930px;width:560px;height:158px;transform:rotate(-1.5deg);'));
+      return pg;
+    }
+
+    function buildPages(cfg, p, urls) {
+      const c = context(cfg, p, urls);
+      const pages = [coverPage(c), letterPage(c, 2)];
+      const m = c.gallery.length;
+      const nPages = m ? Math.min(4, Math.ceil(m / 4)) : 0;
+      let at = 0;
+      for (let i = 0; i < nPages; i++) {
+        const size = Math.floor(m / nPages) + (i < m % nPages ? 1 : 0);   // balanced: 13 photos → 4·3·3·3
+        pages.push(galleryPage(c, c.gallery.slice(at, at + size), at, pages.length + 1, i === 0));
+        at += size;
+      }
+      pages.push(backPage(c, pages.length + 1, nPages === 0));
+      return pages;
+    }
+
+    /* =====================================================
+       D. PREVIEW
+       ===================================================== */
+    const layer = $('#mag-preview');
+    function openPreview(cfg, p, urls) {
+      const pages = buildPages(cfg, p, urls);
+      const host = $('#mag-pages');
+      host.replaceChildren();
+      const k = Math.min(1, (Math.min(window.innerWidth, 860) - 32) / 794);
+      pages.forEach(pg => {
+        pg.style.transform = `scale(${k})`; pg.style.transformOrigin = '0 0';
+        host.append(div('page-wrap', `width:${Math.round(794 * k)}px;height:${Math.round(1123 * k)}px;`, null, pg));
+      });
+      layer.hidden = false;
+      layer._ctx = { cfg, p, urls };
+      host.scrollTop = 0;
+    }
+    function closePreview() { layer.hidden = true; $('#mag-pages').replaceChildren(); layer._ctx = null; }
+    $('#mag-preview-close').addEventListener('click', closePreview);
+    $('#mag-preview-dl').addEventListener('click', () => { const c = layer._ctx; if (c) exportMagazine(c.cfg, c.p, c.urls); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !layer.hidden) closePreview(); });
+
+    /* =====================================================
+       E. EXPORT · html2canvas + jsPDF, one A4 page at a time
+       Each page is rendered → JPEG blob → object URL → addImage →
+       URL.revokeObjectURL(), and the canvas is shrunk to 0×0, so
+       memory never holds more than one page (mobile-safe).
+       ===================================================== */
+    let exporting = false;
+
+    function preloadImages(urls) {
+      return Promise.all([...new Set(urls)].map(u => new Promise(res => {
+        const img = new Image();
+        const done = () => res();
+        img.crossOrigin = 'anonymous';
+        img.onload = img.onerror = done;
+        img.src = u;
+        setTimeout(done, 12000);
+      })));
+    }
+    async function loadFonts() {
+      try {
+        await Promise.all([
+          document.fonts.load('800 40px "Bodoni Moda"'), document.fonts.load('italic 500 40px "Bodoni Moda"'),
+          document.fonts.load('700 20px "Space Mono"'), document.fonts.load('700 60px "Caveat"'),
+          document.fonts.load('800 40px "Playfair Display"'), document.fonts.load('400 16px "Poppins"')
+        ]);
+        await document.fonts.ready;
+      } catch (_) { /* fall back to system fonts */ }
+    }
+
+    async function exportMagazine(cfg, p, urls) {
+      if (exporting) { toast('Already building your magazine…'); return; }
+      if (!window.html2canvas || !window.jspdf || !window.jspdf.jsPDF) { toast('PDF tools did not load. Check your connection and try again.', 3600); return; }
+      exporting = true;
+      cfg = cfg || { style: 'retro' };
+
+      const ui = $('#mag-progress'), bar = ui.querySelector('.bar > i'), msg = $('#mag-progress-msg');
+      let cancelled = false;
+      $('#mag-cancel').onclick = () => { cancelled = true; msg.textContent = 'Stopping…'; };
+      ui.hidden = false;
+      const root = $('#magazine-root');
+      root.replaceChildren();
+
+      try {
+        msg.textContent = 'Loading photos & fonts…'; bar.style.width = '2%';
+        await Promise.all([loadFonts(), preloadImages(urls.slice(0, 15))]);
+
+        const pages = buildPages(cfg, p, urls);
+        pages.forEach(pg => root.append(pg));
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+        const name = clean(p.recipient, 40) || 'Birthday';
+        pdf.setProperties({ title: `Birthday magazine for ${name}`, creator: 'Wishprise' });
+        const mobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+        const scale = mobile ? 1.5 : 2;
+
+        for (let i = 0; i < pages.length; i++) {
+          if (cancelled) break;
+          msg.textContent = `Rendering page ${i + 1} of ${pages.length}…`;
+          bar.style.width = Math.round(6 + (i / pages.length) * 90) + '%';
+          await sleep(30);                                         // let the progress paint
+
+          const canvas = await window.html2canvas(pages[i], {
+            scale, useCORS: true, allowTaint: false, backgroundColor: '#ffffff', logging: false, imageTimeout: 15000,
+            width: 794, height: 1123, windowWidth: 794, windowHeight: 1123, scrollX: 0, scrollY: 0,
+            onclone: doc => {                                      // the live root sits off-screen; bring the clone into view
+              const r = doc.getElementById('magazine-root');
+              if (r) { r.style.left = '0'; r.style.top = '0'; r.style.position = 'absolute'; }
+            }
+          });
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.88));
+          canvas.width = 0; canvas.height = 0;                     // free the pixel buffer immediately
+          if (!blob) throw new Error('Could not encode a page');
+
+          const url = URL.createObjectURL(blob);
+          try {
+            const img = new Image();
+            img.src = url;
+            await img.decode();
+            if (i > 0) pdf.addPage();
+            pdf.addImage(img, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+            img.src = '';
+          } finally {
+            URL.revokeObjectURL(url);                              // prevents RAM build-up across pages
+          }
+          await sleep(60);                                         // give the GC a breather on phones
+        }
+
+        if (cancelled) { toast('Magazine cancelled'); }
+        else {
+          bar.style.width = '100%'; msg.textContent = 'Saving your PDF…';
+          await sleep(120);
+          pdf.save(`Wishprise-${name.replace(/[^\p{L}\p{N}_-]+/gu, '_')}.pdf`);
+          toast('Magazine saved 📖', 2800);
+        }
+      } catch (err) {
+        console.error(err);
+        toast('Could not build the magazine: ' + (err && err.message ? err.message : 'unknown error'), 4200);
+      } finally {
+        root.replaceChildren();
+        ui.hidden = true; bar.style.width = '0';
+        exporting = false;
+      }
+    }
+
+    W.magazine = { buildPages, exportMagazine, openPreview };
+  })();
+  </script>
+  <script>
+  /* =====================================================
+     PHASE 5 SCRIPT: talking to the Flask backend
+     - signed Cloudinary uploads (server signs, browser uploads direct)
+     - create + share link
+     - load a shared wish (/w/<id>), owner link (?k=) reaction panel
+     - recipient reaction upload
+     ===================================================== */
+  (() => {
+    'use strict';
+    const W = window.Wishprise;
+    const { $, $$, toast } = W;
+    const root = document.documentElement;
+    const wishId = W.getWishId();
+    const ownerKey = new URLSearchParams(location.search).get('k') || '';
+    W.wishId = wishId;
+
+    const cssUrl = u => `url("${String(u).replace(/["\\\n\r]/g, '')}")`;
+    const abortErr = () => new DOMException('Aborted', 'AbortError');
+
+    /* ---------- JSON API helper ---------- */
+    async function api(path, { method = 'GET', body, signal } = {}) {
+      let res;
+      try {
+        res = await fetch(path, {
+          method, signal,
+          headers: body ? { 'Content-Type': 'application/json' } : undefined,
+          body: body ? JSON.stringify(body) : undefined
+        });
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+        throw new Error("Can't reach the server. Check your connection and try again.");
+      }
+      let data = null;
+      try { data = await res.json(); } catch (_) { /* non-JSON error page */ }
+      if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
+      return data;
+    }
+
+    /* ---------- direct-to-Cloudinary upload with the server's signature ---------- */
+    function cloudUpload(job, apiKey, signal, onProgress) {
+      return new Promise((resolve, reject) => {
+        if (signal && signal.aborted) return reject(abortErr());
+        const xhr = new XMLHttpRequest();
+        const fd = new FormData();
+        fd.append('file', job.blob, job.filename);
+        fd.append('api_key', apiKey);
+        Object.entries(job.signed.params).forEach(([k, v]) => fd.append(k, String(v)));   // exactly what was signed
+        fd.append('signature', job.signed.signature);
+        xhr.open('POST', job.signed.upload_url);
+        if (onProgress) xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
+        xhr.onload = () => {
+          let data = null;
+          try { data = JSON.parse(xhr.responseText); } catch (_) {}
+          if (xhr.status >= 200 && xhr.status < 300 && data && data.secure_url) resolve(data);
+          else reject(new Error((data && data.error && data.error.message) || `Upload failed (${xhr.status})`));
+        };
+        xhr.onerror = () => reject(new Error('Network error while uploading'));
+        xhr.onabort = () => reject(abortErr());
+        if (signal) signal.addEventListener('abort', () => xhr.abort(), { once: true });
+        xhr.send(fd);
+      });
+    }
+    async function pool(items, limit, worker) {
+      let next = 0;
+      const run = async () => { while (next < items.length) { const i = next++; await worker(items[i], i); } };
+      await Promise.all(Array.from({ length: Math.min(limit, items.length) }, run));
+    }
+
+    /* =====================================================
+       A. CREATOR · PREVIEW + PUBLISH
+       ===================================================== */
+    const publishBtn = $('#btn-publish');
+    let publishing = false;
+
+    $('#btn-preview').addEventListener('click', () => {
+      W.viewer.loadFromStudio();
+      W.showView('recipient');
+      $('#preview-bar').hidden = false;
+    });
+    function exitPreview() {
+      $('#preview-bar').hidden = true;
+      $$('#view-recipient audio, #view-recipient video').forEach(m => m.pause());
+      W.showView('creator');
+    }
+    $('#preview-exit').addEventListener('click', exitPreview);
+
+    async function publish() {
+      if (publishing) return;
+      const studio = W.studio;
+      const payload = studio.buildPayload();
+      if (!payload.recipient) { toast("Add the birthday person's name first"); return; }
+
+      // jobs are listed in the same order the server plans them: photos, audio, video, background
+      const q = studio.getUploadQueue();
+      const jobs = q.photos.map((p, i) => ({ kind: 'photo', blob: p.blob, filename: `photo-${i + 1}.${p.type === 'image/webp' ? 'webp' : 'jpg'}` }));
+      if (q.audio) jobs.push({ kind: 'audio', blob: q.audio, filename: q.audio.name || 'audio' });
+      if (q.video) jobs.push({ kind: 'video', blob: q.video, filename: q.video.name || 'video' });
+      if (q.bgImage) jobs.push({ kind: 'bg', blob: q.bgImage, filename: 'background.' + (q.bgImage.type === 'image/webp' ? 'webp' : 'jpg') });
+
+      const ui = $('#pub-progress'), bar = $('#pub-bar'), msg = $('#pub-msg');
+      const controller = new AbortController();
+      $('#pub-cancel').onclick = () => controller.abort();
+      publishing = true; publishBtn.disabled = true;
+      ui.hidden = false; bar.style.width = '3%'; msg.textContent = 'Getting ready…';
+
+      try {
+        const media = { photos: [], audio: null, video: null, bgImage: null };
+        if (jobs.length) {
+          msg.textContent = 'Preparing a secure upload…';
+          const sign = await api('/api/sign-upload', {
+            method: 'POST', signal: controller.signal,
+            body: { images: q.photos.length, audio: q.audio ? 1 : 0, video: q.video ? 1 : 0, bg: q.bgImage ? 1 : 0 }
+          });
+          if (!sign.uploads || sign.uploads.length !== jobs.length) throw new Error('Upload setup did not match, please try again');
+          jobs.forEach((j, i) => { j.signed = sign.uploads[i]; j.loaded = 0; j.size = j.blob.size; });
+          const total = jobs.reduce((s, j) => s + j.size, 0) || 1;
+          let done = 0;
+          const paint = () => {
+            const loaded = jobs.reduce((s, j) => s + j.loaded, 0);
+            bar.style.width = Math.round(5 + (loaded / total) * 88) + '%';
+            msg.textContent = `Uploading ${Math.min(done + 1, jobs.length)} of ${jobs.length}…`;
+          };
+          paint();
+          await pool(jobs, 3, async j => {
+            j.result = await cloudUpload(j, sign.api_key, controller.signal, n => { j.loaded = n; paint(); });
+            j.loaded = j.size; done++; paint();
+          });
+          jobs.forEach(j => {
+            const r = j.result, item = { url: r.secure_url, bytes: r.bytes };
+            if (j.kind === 'photo') { item.w = r.width; item.h = r.height; media.photos.push(item); }
+            else if (j.kind === 'bg') { item.w = r.width; item.h = r.height; media.bgImage = item; }
+            else media[j.kind] = item;
+          });
+        }
+        msg.textContent = 'Saving your surprise…'; bar.style.width = '96%';
+        payload.media = media;
+        delete payload.counts; delete payload.bgImage;           // booleans from the preview; the real data is in `media`
+        const out = await api('/api/create', { method: 'POST', body: payload, signal: controller.signal });
+        bar.style.width = '100%';
+        showShare(out);
+      } catch (err) {
+        controller.abort();                                       // stop any uploads still in flight
+        if (err && err.name === 'AbortError') toast('Cancelled');
+        else toast(err.message || 'Something went wrong', 4500);
+      } finally {
+        ui.hidden = true; bar.style.width = '0';
+        publishing = false;
+        publishBtn.disabled = !W.studio.state.recipient.trim();
+      }
+    }
+    publishBtn.addEventListener('click', publish);
+
+    /* ---------- share dialog ---------- */
+    const shareModal = $('#share-modal');
+    function showShare({ id, owner_key }) {
+      const link = `${location.origin}/w/${id}`;
+      $('#sh-link').value = link;
+      $('#sh-owner').value = `${link}?k=${owner_key}`;
+      $('#sh-open').href = link;
+      $('#sh-wa').href = 'https://wa.me/?text=' + encodeURIComponent(`🎁 I made a birthday surprise for you! Open it here: ${link}`);
+      shareModal.hidden = false;
+      $('#sh-copy').focus();
+      if (typeof window.confetti === 'function') window.confetti({ particleCount: 120, spread: 80, origin: { y: 0.4 }, zIndex: 300, disableForReducedMotion: true });
+    }
+    async function copyField(input) {
+      try { await navigator.clipboard.writeText(input.value); }
+      catch (_) { input.select(); try { document.execCommand('copy'); } catch (__) {} }
+      toast('Copied! 📋');
+    }
+    $('#sh-copy').addEventListener('click', () => copyField($('#sh-link')));
+    $('#sh-copy-owner').addEventListener('click', () => copyField($('#sh-owner')));
+    $('#sh-close').addEventListener('click', () => { shareModal.hidden = true; });
+    shareModal.addEventListener('click', e => { if (e.target === shareModal) shareModal.hidden = true; });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !shareModal.hidden) shareModal.hidden = true; });
+
+    /* =====================================================
+       B. RECIPIENT · LOAD A SHARED SURPRISE
+       ===================================================== */
+    function applyLook(p) {
+      W.setTheme(p.theme);
+      const bg = p.media && p.media.bgImage;
+      if (bg) {
+        root.style.setProperty('--bg-image', cssUrl(bg.url));
+        root.style.setProperty('--bg-dim', String((p.bgDim ?? 45) / 100));
+        root.dataset.bg = 'image';
+      } else { delete root.dataset.bg; }
+    }
+    function showError(err) {
+      $('#viewer-frame').hidden = true;
+      $('#wish-error').hidden = false;
+      $('#wish-error-msg').textContent = err && err.message === 'Surprise not found'
+        ? 'The link may be mistyped, or this surprise no longer exists.'
+        : (err && err.message) || 'Please try again in a moment.';
+    }
+    function showOwnerPanel(p) {
+      $('#owner-panel').hidden = false;
+      const r = p.reaction, audio = $('#owner-audio');
+      if (r) {
+        audio.src = r.url; audio.hidden = false;
+        $('#owner-note').textContent = `Recorded ${new Date(r.at).toLocaleString()} · ${r.seconds || '?'}s`;
+      } else {
+        audio.hidden = true;
+        $('#owner-note').textContent = "No reaction yet. Open this private link again after they've seen the surprise.";
+      }
+    }
+
+    let canSendReaction = false;
+    async function loadWish() {
+      try {
+        const data = await api(`/api/wish/${encodeURIComponent(wishId)}` + (ownerKey ? `?k=${encodeURIComponent(ownerKey)}` : ''));
+        const p = data.payload, m = p.media || {};
+        applyLook(p);
+        document.title = `A birthday surprise for ${p.recipient} 🎁`;
+        W.viewer.load({
+          payload: p,
+          photoUrls: (m.photos || []).map(x => x.url),
+          media: { audio: m.audio ? m.audio.url : null, video: m.video ? m.video.url : null },
+          fromServer: true
+        });
+        if (data.owner) showOwnerPanel(p);
+        else {
+          canSendReaction = true;
+          $('#rec-send').textContent = p.sender ? `📤 Send it to ${p.sender}` : '📤 Send it';
+        }
+      } catch (err) {
+        showError(err);
+      } finally {
+        W.hideLoader();
+      }
+    }
+
+    // after a recording finishes, offer to send it (only on a real shared link, never in preview)
+    window.addEventListener('wishprise:reaction', () => {
+      const btn = $('#rec-send');
+      btn.hidden = !canSendReaction;
+      btn.disabled = false;
+    });
+    $('#rec-send').addEventListener('click', async () => {
+      const rx = W.viewer.getReaction();
+      if (!rx || !wishId) return;
+      const btn = $('#rec-send'), status = $('#rec-status');
+      btn.disabled = true; status.textContent = 'Sending…';
+      try {
+        const sign = await api('/api/sign-upload', { method: 'POST', body: { wish_id: wishId } });
+        const res = await cloudUpload({ signed: sign.uploads[0], blob: rx.blob, filename: 'reaction' }, sign.api_key, null,
+          n => { status.textContent = `Sending… ${Math.min(99, Math.round(n / rx.blob.size * 100))}%`; });
+        await api(`/api/wish/${encodeURIComponent(wishId)}/reaction`, { method: 'POST', body: { url: res.secure_url, bytes: res.bytes, seconds: rx.seconds || 0 } });
+        status.textContent = "💌 Sent! They're going to love it.";
+        btn.hidden = true;
+      } catch (err) {
+        status.textContent = err.message || "Couldn't send it, please try again";
+        btn.disabled = false;
+      }
+    });
+
+    /* ---------- boot (runs after Phase 1's own DOMContentLoaded boot) ---------- */
+    document.addEventListener('DOMContentLoaded', () => {
+      if (wishId) loadWish();
+      else if (!$('#view-recipient').hidden) {                    // /?view=recipient: preview the studio's current data
+        W.viewer.loadFromStudio();
+        $('#preview-bar').hidden = false;
+      }
+    });
+
+    W.api = { api, cloudUpload, publish };
+  })();
+  </script>
+</body>
+</html>
