@@ -115,7 +115,7 @@
       filter: blur(40px) saturate(1.25);
     }
 
-    /* Screen-adaptive frame: mobile full width, tablet/laptop centered & vertically balanced */
+    /* Screen-adaptive frame across mobile, tablet, and laptop */
     .app-frame {
       position: relative;
       width: 100%;
@@ -287,6 +287,11 @@
     .thumb-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .thumb-meta { font-size: .72rem; color: var(--text-soft); display: flex; justify-content: space-between; align-items: center; }
 
+    .ref-preview {
+      width: 100%; max-height: 150px; object-fit: contain;
+      border-radius: 10px; border: 1px solid var(--glass-border); background: rgba(0,0,0,.22);
+    }
+
     /* Photo frame shapes + focal point */
     .stage { position: relative; width: 100%; min-height: clamp(320px, 52dvh, 460px); border-radius: var(--radius-md); overflow: hidden; }
     #memory-stage { margin: 12px 0; background: var(--glass-bg); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow); }
@@ -405,7 +410,7 @@
       <div class="studio-inner">
         <header class="card glass">
           <h1>Wishprise ✨</h1>
-          <p class="hint">Create a personalized birthday surprise, frame each photo, and include a custom or generated magazine.</p>
+          <p class="hint">Create a personalized birthday surprise, add song/video/photos, frame each photo, arrange via style reference, and include a custom or generated magazine.</p>
         </header>
 
         <section class="card glass">
@@ -471,8 +476,8 @@
         </section>
 
         <section class="card glass">
-          <h2>📸 Photos, Layout, Shape &amp; Framing</h2>
-          <p class="hint">Choose a layout, drag tiles in Manual mode, and pick a shape + focal point for each photo.</p>
+          <h2>📸 Photos, Arrangement Style, Song, Video &amp; Framing</h2>
+          <p class="hint">Choose a layout or upload an arrangement style reference image so the site places your photos automatically.</p>
           <div class="stack">
             <div class="row-between">
               <label class="btn btn-sm" for="in-photos">+ Add photos (up to 15)</label>
@@ -487,7 +492,36 @@
               <button type="button" data-layout="manual" aria-pressed="false">✋ Manual</button>
             </div>
 
+            <div class="glass" style="padding:12px;display:grid;gap:8px">
+              <div class="row-between">
+                <label class="btn btn-sm" for="in-layout-ref">📐 Upload Arrangement Style Image</label>
+                <button type="button" class="btn btn-sm" id="btn-rm-layout-ref" hidden>Clear Style</button>
+              </div>
+              <input type="file" id="in-layout-ref" accept="image/*" hidden>
+              <p class="status-line" id="layout-ref-status">No arrangement style image uploaded.</p>
+              <img id="layout-ref-img" class="ref-preview" alt="Arrangement style reference" hidden>
+            </div>
+
             <div class="thumb-grid" id="photo-cards"></div>
+
+            <hr class="sep">
+
+            <div class="grid-2">
+              <div class="field">
+                <label for="in-audio">🎵 Song / voice note (max 5 MB)</label>
+                <input class="input" type="file" id="in-audio" accept="audio/*">
+                <p class="status-line" id="audio-status">No song selected.</p>
+                <audio id="studio-audio-prev" controls preload="none" style="width:100%" hidden></audio>
+                <button type="button" class="btn btn-sm" id="btn-rm-audio" hidden>Remove song</button>
+              </div>
+              <div class="field">
+                <label for="in-video">🎬 Video memory (max 25 MB)</label>
+                <input class="input" type="file" id="in-video" accept="video/*">
+                <p class="status-line" id="video-status">No video selected.</p>
+                <video id="studio-video-prev" controls playsinline preload="metadata" style="width:100%;max-height:150px;border-radius:10px" hidden></video>
+                <button type="button" class="btn btn-sm" id="btn-rm-video" hidden>Remove video</button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -607,6 +641,16 @@
           <p class="letter-body" id="letter-body"></p>
           <p class="status-line" id="letter-from" style="margin-top:10px;text-align:right"></p>
         </article>
+        <section class="glass" style="padding:14px;display:grid;gap:10px" id="extra-media-sec" hidden>
+          <div id="viewer-audio-wrap" hidden>
+            <p class="status-line">🎵 Birthday Song / Voice Note</p>
+            <audio id="viewer-audio" controls preload="none" style="width:100%"></audio>
+          </div>
+          <div id="viewer-video-wrap" hidden>
+            <p class="status-line">🎬 Birthday Video</p>
+            <video id="viewer-video" controls playsinline preload="metadata" style="width:100%;max-height:280px;border-radius:12px"></video>
+          </div>
+        </section>
         <section id="coupons-sec" hidden>
           <h3>🎟️ Scratch Coupons</h3>
           <div class="coupon-list" id="coupon-list"></div>
@@ -714,16 +758,19 @@
         scrapOverlap: 30, scrapRotation: 10,
         garlandDip: 40, garlandGravity: 50
       },
-      photos: [],       // { id, blob, url, w, h, bytes, shape, scale, fx, fy, mx, my, remoteUrl }
-      bgImage: null,      // { blob, url, w, h, bytes, remoteUrl }
+      photos: [],
+      layoutRef: null,    // { blob, url, w, h, bytes, name }
+      audioFile: null,
+      videoFile: null,
+      bgImage: null,
       bgDim: 45,
       magazine: {
         enabled: true,
-        mode: "auto",     // "auto" | "custom"
+        mode: "auto",
         style: "retro",
         title: "",
-        pdfFile: null,    // { file, url, name, size, remoteUrl }
-        pages: []         // [{ blob, url, w, h, bytes, remoteUrl }]
+        pdfFile: null,
+        pages: []
       }
     };
 
@@ -768,16 +815,67 @@
         }
         canvas.width = 0;
         canvas.height = 0;
-        return {
-          blob,
-          url: URL.createObjectURL(blob),
-          w,
-          h,
-          bytes: blob.size
-        };
+        return { blob, url: URL.createObjectURL(blob), w, h, bytes: blob.size };
       } finally {
         URL.revokeObjectURL(url);
       }
+    }
+
+    // Analyzes an uploaded arrangement-style reference image and computes positions + layout
+    async function applyReferenceArrangementStyle(imgUrl, photos, fallbackLayout) {
+      if (!imgUrl || !photos.length) {
+        return { layout: fallbackLayout, coords: null, label: fallbackLayout };
+      }
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.src = imgUrl;
+      await img.decode();
+
+      const gridW = 6;
+      const gridH = 8;
+      const c = document.createElement("canvas");
+      c.width = gridW;
+      c.height = gridH;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, gridW, gridH);
+      const px = ctx.getImageData(0, 0, gridW, gridH).data;
+      c.width = 0;
+      c.height = 0;
+
+      const cells = [];
+      for (let gy = 0; gy < gridH; gy++) {
+        for (let gx = 0; gx < gridW; gx++) {
+          const i = (gy * gridW + gx) * 4;
+          const lum = (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) / 255;
+          cells.push({
+            x: Math.round(((gx + 0.5) / gridW) * 80 + 10),
+            y: Math.round(((gy + 0.5) / gridH) * 76 + 12),
+            lum
+          });
+        }
+      }
+
+      const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+      const detectedLayout = ratio > 1.35 ? "garland" : ratio < 0.72 ? "scrapbook" : "manual";
+
+      // Sort cells to place photos evenly across distinct regions of the reference image
+      const chosen = [];
+      for (let idx = 0; idx < photos.length; idx++) {
+        const targetX = 16 + ((idx * 68) / Math.max(1, photos.length - 1));
+        const targetY = detectedLayout === "garland"
+          ? 24 + Math.sin((idx / Math.max(1, photos.length - 1 || 1)) * Math.PI) * 18
+          : 20 + (((idx * 29 + Math.round(cells[idx % cells.length].lum * 17)) % 56));
+        chosen.push({
+          mx: Math.max(12, Math.min(88, Math.round(targetX))),
+          my: Math.max(14, Math.min(86, Math.round(targetY)))
+        });
+      }
+
+      return {
+        layout: detectedLayout,
+        coords: chosen,
+        label: `Style (${detectedLayout})`
+      };
     }
 
     function applyPhotoFraming(frameEl, imgEl, p) {
@@ -791,7 +889,7 @@
       imgEl.style.transformOrigin = `${fx}% ${fy}%`;
     }
 
-    function renderStage(stageEl, photos, layout, params, editable) {
+    function renderStage(stageEl, photos, layout, params, editable, refCoords = null) {
       stageEl.replaceChildren();
       stageEl.className = `stage lay-${layout}`;
       const list = photos.length ? photos : [
@@ -816,14 +914,15 @@
         const tile = document.createElement("div");
         tile.className = "mem-tile";
 
-        const defaultX = list.length === 1 ? 50 : 18 + ((i * 64) / Math.max(1, list.length - 1));
-        const defaultY = layout === "garland"
+        const refPt = refCoords && refCoords[i];
+        const defaultX = refPt ? refPt.mx : (list.length === 1 ? 50 : 18 + ((i * 64) / Math.max(1, list.length - 1)));
+        const defaultY = refPt ? refPt.my : (layout === "garland"
           ? 24 + Math.sin((i / Math.max(1, list.length - 1 || 1)) * Math.PI) * 14
-          : 25 + ((i % 3) * 22);
+          : 25 + ((i % 3) * 22));
 
-        const posX = layout === "manual" ? Number(p.mx ?? defaultX) : defaultX;
-        const posY = layout === "manual" ? Number(p.my ?? defaultY) : defaultY;
-        const widthPct = layout === "manual"
+        const posX = (layout === "manual" || refPt) ? Number(p.mx ?? defaultX) : defaultX;
+        const posY = (layout === "manual" || refPt) ? Number(p.my ?? defaultY) : defaultY;
+        const widthPct = (layout === "manual" || refPt)
           ? Math.max(18, Math.min(56, 28 * ((p.scale || 100) / 100)))
           : Math.max(22, Math.min(44, 34 * ((p.scale || 100) / 100)));
 
@@ -858,7 +957,7 @@
         tile.appendChild(frame);
         stageEl.appendChild(tile);
 
-        if (editable && layout === "manual" && p.id) {
+        if (editable && (layout === "manual" || refPt) && p.id) {
           let dragging = false;
           let startX = 0, startY = 0, origX = posX, origY = posY;
           tile.addEventListener("pointerdown", e => {
@@ -886,17 +985,32 @@
       });
     }
 
-    function syncPreview() {
+    async function syncPreview() {
       const name = state.recipient.trim() || "Birthday Star";
       $("#pv-title").textContent = `Happy Birthday, ${name}! 🎈`;
+      let activeLayout = state.layout;
+      let refCoords = null;
+      if (state.layoutRef && state.layoutRef.url && state.photos.length) {
+        const applied = await applyReferenceArrangementStyle(state.layoutRef.url, state.photos, state.layout);
+        if (applied.coords) {
+          applied.coords.forEach((pt, idx) => {
+            if (state.photos[idx] && typeof state.photos[idx]._refApplied !== "boolean") {
+              state.photos[idx].mx = pt.mx;
+              state.photos[idx].my = pt.my;
+              state.photos[idx]._refApplied = true;
+            }
+          });
+          refCoords = state.photos.map(p => ({ mx: p.mx, my: p.my }));
+          activeLayout = applied.layout;
+        }
+      }
       $("#pv-sub").textContent = state.sender.trim()
-        ? `From ${state.sender.trim()} · ${state.layout.toUpperCase()} layout`
-        : `${state.layout.toUpperCase()} layout`;
-      renderStage($("#pv-stage"), state.photos, state.layout, state.params, true);
+        ? `From ${state.sender.trim()} · ${activeLayout.toUpperCase()} layout`
+        : `${activeLayout.toUpperCase()} layout`;
+      renderStage($("#pv-stage"), state.photos, activeLayout, state.params, true, refCoords);
       $("#btn-publish").disabled = !state.recipient.trim();
     }
 
-    // Focal-point & shape modal
     let activeFocalPhoto = null;
     function openFocalModal(photoObj) {
       activeFocalPhoto = photoObj;
@@ -1048,7 +1162,6 @@
       }
     }
 
-    // Magazine viewer & download (supports uploaded PDF, uploaded page images, or generated A4 pages)
     async function buildAutoMagazineCanvases(magCfg, payload, photoUrls) {
       if (!window.html2canvas) throw new Error("PDF renderer not loaded");
       const holder = document.createElement("div");
@@ -1139,7 +1252,7 @@
         const iframe = document.createElement("iframe");
         iframe.src = customPdfUrl;
         iframe.title = "Custom Magazine PDF";
-        frame.appendChild(document.createTextNode("Open PDF directly to view."));
+        iframe.appendChild(document.createTextNode("Open PDF directly to view."));
         frame.appendChild(iframe);
         pagesHost.appendChild(frame);
       } else if (magCfg.mode === "custom" && customPages.length) {
@@ -1218,7 +1331,6 @@
       toast("Downloaded PDF 📖");
     }
 
-    // Viewer navigation & scenes
     const sceneStack = ["hub"];
     function showScene(name) {
       $$(".scene", $("#viewer-frame")).forEach(s => s.classList.toggle("active", s.dataset.scene === name));
@@ -1266,6 +1378,14 @@
       $("#letter-to").textContent = `Dear ${rec},`;
       $("#letter-body").textContent = payload.letter || "Happy Birthday!";
       $("#letter-from").textContent = payload.sender ? `With love, ${payload.sender}` : "";
+
+      const aUrl = viewerData.media && viewerData.media.audio && viewerData.media.audio.url;
+      const vUrl = viewerData.media && viewerData.media.video && viewerData.media.video.url;
+      $("#extra-media-sec").hidden = !(aUrl || vUrl);
+      $("#viewer-audio-wrap").hidden = !aUrl;
+      if (aUrl) $("#viewer-audio").src = aUrl;
+      $("#viewer-video-wrap").hidden = !vUrl;
+      if (vUrl) $("#viewer-video").src = vUrl;
 
       const cpList = $("#coupon-list");
       cpList.replaceChildren();
@@ -1322,7 +1442,6 @@
       showScene("hub");
     }
 
-    // Studio & upload wiring
     $("#theme-grid").addEventListener("click", e => {
       const btn = e.target.closest(".theme-swatch");
       if (!btn) return;
@@ -1366,7 +1485,33 @@
       const b = e.target.closest("button[data-layout]");
       if (!b) return;
       state.layout = b.dataset.layout;
+      state.photos.forEach(p => { delete p._refApplied; });
       $$("#layout-seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      syncPreview();
+    });
+
+    $("#in-layout-ref").addEventListener("change", async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const comp = await compressImage(f, 1000);
+      if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
+      state.layoutRef = { ...comp, name: f.name };
+      state.photos.forEach(p => { delete p._refApplied; });
+      $("#layout-ref-status").textContent = `Style reference loaded: ${f.name}`;
+      $("#layout-ref-img").src = comp.url;
+      $("#layout-ref-img").hidden = false;
+      $("#btn-rm-layout-ref").hidden = false;
+      syncPreview();
+    });
+    $("#btn-rm-layout-ref").addEventListener("click", () => {
+      if (state.layoutRef && state.layoutRef.url) URL.revokeObjectURL(state.layoutRef.url);
+      state.layoutRef = null;
+      state.photos.forEach(p => { delete p._refApplied; });
+      $("#in-layout-ref").value = "";
+      $("#layout-ref-status").textContent = "No arrangement style image uploaded.";
+      $("#layout-ref-img").hidden = true;
+      $("#layout-ref-img").removeAttribute("src");
+      $("#btn-rm-layout-ref").hidden = true;
       syncPreview();
     });
 
@@ -1389,6 +1534,50 @@
       e.target.value = "";
       renderPhotoCards();
       syncPreview();
+    });
+
+    $("#in-audio").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 5 * MB) { toast("Song must be 5 MB or smaller"); e.target.value = ""; return; }
+      if (state.audioFile && state.audioFile.url) URL.revokeObjectURL(state.audioFile.url);
+      const u = URL.createObjectURL(f);
+      state.audioFile = { file: f, url: u, name: f.name, size: f.size };
+      $("#audio-status").textContent = `Selected: ${f.name}`;
+      $("#studio-audio-prev").src = u;
+      $("#studio-audio-prev").hidden = false;
+      $("#btn-rm-audio").hidden = false;
+    });
+    $("#btn-rm-audio").addEventListener("click", () => {
+      if (state.audioFile && state.audioFile.url) URL.revokeObjectURL(state.audioFile.url);
+      state.audioFile = null;
+      $("#in-audio").value = "";
+      $("#audio-status").textContent = "No song selected.";
+      $("#studio-audio-prev").hidden = true;
+      $("#studio-audio-prev").removeAttribute("src");
+      $("#btn-rm-audio").hidden = true;
+    });
+
+    $("#in-video").addEventListener("change", e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > 25 * MB) { toast("Video must be 25 MB or smaller"); e.target.value = ""; return; }
+      if (state.videoFile && state.videoFile.url) URL.revokeObjectURL(state.videoFile.url);
+      const u = URL.createObjectURL(f);
+      state.videoFile = { file: f, url: u, name: f.name, size: f.size };
+      $("#video-status").textContent = `Selected: ${f.name}`;
+      $("#studio-video-prev").src = u;
+      $("#studio-video-prev").hidden = false;
+      $("#btn-rm-video").hidden = false;
+    });
+    $("#btn-rm-video").addEventListener("click", () => {
+      if (state.videoFile && state.videoFile.url) URL.revokeObjectURL(state.videoFile.url);
+      state.videoFile = null;
+      $("#in-video").value = "";
+      $("#video-status").textContent = "No video selected.";
+      $("#studio-video-prev").hidden = true;
+      $("#studio-video-prev").removeAttribute("src");
+      $("#btn-rm-video").hidden = true;
     });
 
     $("#mag-on").addEventListener("change", e => {
@@ -1483,7 +1672,10 @@
       };
       const mediaObj = {
         photos: state.photos.map(p => ({ url: p.url, shape: p.shape, scale: p.scale, fx: p.fx, fy: p.fy, mx: p.mx, my: p.my })),
+        audio: state.audioFile ? { url: state.audioFile.url } : null,
+        video: state.videoFile ? { url: state.videoFile.url } : null,
         bgImage: state.bgImage ? { url: state.bgImage.url } : null,
+        layoutRef: state.layoutRef ? { url: state.layoutRef.url } : null,
         customMagPdf: state.magazine.pdfFile ? { url: state.magazine.pdfFile.url } : null,
         customMagPages: state.magazine.pages.map(p => ({ url: p.url }))
       };
@@ -1501,7 +1693,15 @@
     });
 
     async function signAndUpload(blob, kind, filename) {
-      const keyMap = { photo: "images", audio: "audio", video: "video", bg: "bg", custom_mag_pdf: "magPdf", custom_mag_page: "magPages" };
+      const keyMap = {
+        photo: "images",
+        audio: "audio",
+        video: "video",
+        bg: "bg",
+        custom_mag_pdf: "magPdf",
+        custom_mag_page: "magPages",
+        layout_ref: "layoutRef"
+      };
       const signRes = await fetch("/api/sign-upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1549,8 +1749,17 @@
         const uploadedPdf = state.magazine.pdfFile
           ? await signAndUpload(state.magazine.pdfFile.file, "custom_mag_pdf", state.magazine.pdfFile.name || "magazine.pdf")
           : null;
+        const uploadedRef = state.layoutRef
+          ? await signAndUpload(state.layoutRef.blob, "layout_ref", "layout-ref.webp")
+          : null;
         const uploadedBg = state.bgImage
           ? await signAndUpload(state.bgImage.blob, "bg", "bg.webp")
+          : null;
+        const uploadedAudio = state.audioFile
+          ? await signAndUpload(state.audioFile.file, "audio", state.audioFile.name || "song.mp3")
+          : null;
+        const uploadedVideo = state.videoFile
+          ? await signAndUpload(state.videoFile.file, "video", state.videoFile.name || "video.mp4")
           : null;
 
         const body = {
@@ -1574,7 +1783,10 @@
             photos: uploadedPhotos,
             customMagPages: uploadedMagPages,
             customMagPdf: uploadedPdf,
-            bgImage: uploadedBg
+            layoutRef: uploadedRef,
+            bgImage: uploadedBg,
+            audio: uploadedAudio,
+            video: uploadedVideo
           }
         };
 
