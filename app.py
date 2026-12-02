@@ -59,6 +59,7 @@ BYTE_LIMITS = {
     "reaction": 3 * MB,
     "custom_mag_pdf": 15 * MB,
     "custom_mag_page": 2 * MB,
+    "layout_ref": 2 * MB,
 }
 
 # kind -> (Cloudinary resource_type, allowed formats). Cloudinary stores audio under "video".
@@ -70,6 +71,7 @@ UPLOAD_KINDS = {
     "reaction": ("video", ("webm", "mp4", "m4a", "ogg", "opus", "wav", "mp3")),
     "custom_mag_pdf": ("raw", ("pdf",)),
     "custom_mag_page": ("image", ("webp", "jpg", "jpeg", "png")),
+    "layout_ref": ("image", ("webp", "jpg", "jpeg", "png")),
 }
 
 THEMES = {"aurora", "sunset", "ocean", "candy", "midnight", "cyber", "gold", "amethyst", "rose"}
@@ -180,7 +182,7 @@ def valid_media_item(item, kind, field):
     if size < 1 or size > BYTE_LIMITS[kind]:
         raise ValidationError(f"{field} is larger than the {BYTE_LIMITS[kind] // MB} MB limit")
     out = {"url": url, "bytes": size}
-    if kind in ("photo", "bg", "custom_mag_page"):
+    if kind in ("photo", "bg", "custom_mag_page", "layout_ref"):
         out["w"] = clamp_int(item.get("w"), 1, 5000, 0) or None
         out["h"] = clamp_int(item.get("h"), 1, 5000, 0) or None
     if kind == "photo":
@@ -213,6 +215,7 @@ def validate_media(media):
         "photos": [valid_media_item(p, "photo", "photo") for p in photos],
         "customMagPages": [valid_media_item(pg, "custom_mag_page", "magazine page") for pg in custom_pages],
         "customMagPdf": valid_media_item(media["customMagPdf"], "custom_mag_pdf", "customMagPdf") if media.get("customMagPdf") else None,
+        "layoutRef": valid_media_item(media["layoutRef"], "layout_ref", "layoutRef") if media.get("layoutRef") else None,
     }
     for key, kind in (("audio", "audio"), ("video", "video"), ("bgImage", "bg")):
         out[key] = valid_media_item(media[key], kind, key) if media.get(key) else None
@@ -440,6 +443,7 @@ def sign_upload():
                 + ["bg"] * _count(body, "bg", 1)
                 + ["custom_mag_pdf"] * _count(body, "magPdf", 1)
                 + ["custom_mag_page"] * _count(body, "magPages", MAX_MAG_PAGES)
+                + ["layout_ref"] * _count(body, "layoutRef", 1)
             )
             if not plan:
                 raise ValidationError("Nothing to upload")
