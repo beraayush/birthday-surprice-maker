@@ -59,7 +59,7 @@ BYTE_LIMITS = {
     "reaction": 3 * MB,
     "custom_mag_pdf": 15 * MB,
     "custom_mag_page": 2 * MB,
-    "layout_ref": 2 * MB,
+    "layout_ref": 4 * MB,
 }
 
 # kind -> (Cloudinary resource_type, allowed formats). Cloudinary stores audio under "video".
@@ -193,6 +193,7 @@ def valid_media_item(item, kind, field):
         out["fy"] = clamp_int(item.get("fy"), 0, 100, 50)
         out["mx"] = clamp_int(item.get("mx"), 5, 95, 50)
         out["my"] = clamp_int(item.get("my"), 5, 95, 50)
+        out["mw"] = clamp_int(item.get("mw"), 12, 65, 28)
     return out
 
 
