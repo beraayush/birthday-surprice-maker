@@ -243,6 +243,8 @@ def validate_wish(body):
             if q and a:
                 locks[key] = {"question": q, "answer": a}
 
+    style_mode = body.get("styleMode") if body.get("styleMode") in {"preset", "reference"} else "preset"
+
     return {
         "v": 1,
         "theme": theme if theme in THEMES else "aurora",
@@ -253,6 +255,7 @@ def validate_wish(body):
         "letter": clean_text(body.get("letter"), 1200, multiline=True, field="letter"),
         "coupons": coupons,
         "layout": layout if layout in LAYOUTS else "scrapbook",
+        "styleMode": style_mode,
         "params": {k: clamp_int(params_in.get(k), lo, hi, dflt) for k, (lo, hi, dflt) in PARAM_RANGES.items()},
         "locks": locks,
         "bgDim": clamp_int(body.get("bgDim"), 0, 80, 45),
