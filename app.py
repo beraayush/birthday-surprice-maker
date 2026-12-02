@@ -8,7 +8,7 @@ Routes
   POST /api/sign-upload           -> signed Cloudinary upload parameters (no unsigned presets)
   POST /api/create                -> validate + store a wish, returns its random id
   GET  /api/wish/<id>             -> the stored wish (add ?k=<owner key> to include the reaction)
-  POST /api/wish/<id>/reaction    -> the recipient attaches a recorded reaction
+  POST /api/wish/<id>/reaction    -> the recipient attaches a recorded reaction (write-once)
 """
 import base64
 import hashlib
@@ -81,18 +81,18 @@ MAG_STYLES = {"retro", "fashion"}
 MAG_MODES = {"auto", "custom"}
 LOCK_KEYS = ("party", "memories", "message")
 PARAM_RANGES = {
-    "orbitRadius": (15, 40, 32),
+    "orbitRadius": (15, 42, 32),
     "orbitTilt": (10, 80, 55),
     "orbitSpeed": (1, 10, 4),
-    "scrapOverlap": (0, 60, 30),
+    "scrapOverlap": (0, 60, 28),
     "scrapRotation": (0, 25, 10),
-    "garlandDip": (0, 80, 40),
+    "garlandDip": (5, 80, 38),
     "garlandGravity": (0, 100, 50),
 }
 ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,16}$")
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 96 * 1024
+app.config["MAX_CONTENT_LENGTH"] = 128 * 1024
 app.json.ensure_ascii = False
 
 
@@ -105,7 +105,6 @@ def error(status, message):
 
 
 _BAD_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
-_ANGLES = re.compile(r"[<>]")
 _INLINE_WS = re.compile(r"[ \t\xa0]+")
 _MANY_NL = re.compile(r"\n{3,}")
 
@@ -117,7 +116,6 @@ def clean_text(value, max_len, *, multiline=False, required=False, field="field"
         raise ValidationError(f"{field} must be text")
     s = unicodedata.normalize("NFC", value)
     s = _BAD_CHARS.sub("", s)
-    s = _ANGLES.sub("", s)
     s = s.replace("\r\n", "\n").replace("\r", "\n")
     if multiline:
         s = "\n".join(_INLINE_WS.sub(" ", line).strip() for line in s.split("\n"))
@@ -164,10 +162,51 @@ def valid_time(value):
 
 def _media_url_re(kind):
     resource, formats = UPLOAD_KINDS[kind]
+    ext_part = rf"\.(?:{'|'.join(formats)})"
+    if kind == "custom_mag_pdf":
+        ext_part = r"(?:\.pdf)?"
     return re.compile(
         rf"^https://res\.cloudinary\.com/{re.escape(CLOUD_NAME)}/{resource}/upload/(?:v\d{{1,12}}/)?"
-        rf"wishprise/[A-Za-z0-9_-]{{6,48}}\.(?:{'|'.join(formats)})$"
+        rf"wishprise/[A-Za-z0-9_-]{{6,48}}{ext_part}$"
     )
+
+
+def _extract_public_id(url, resource):
+    m = re.match(
+        rf"^https://res\.cloudinary\.com/{re.escape(CLOUD_NAME)}/{resource}/upload/(?:v\d{{1,12}}/)?"
+        rf"(wishprise/[A-Za-z0-9_-]{{6,48}})(?:\.[A-Za-z0-9]+)?$",
+        url,
+    )
+    return m.group(1) if m else None
+
+
+def _http_json(url, headers=None):
+    req = urllib.request.Request(url, headers=headers or {})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            return None
+        raise
+
+
+def _verify_cloudinary_asset(url, kind, claimed_bytes):
+    resource, _ = UPLOAD_KINDS[kind]
+    pid = _extract_public_id(url, resource)
+    if not pid or not (CLOUD_KEY and CLOUD_SECRET):
+        return clamp_int(claimed_bytes, 1, BYTE_LIMITS[kind], 1)
+    token = base64.b64encode(f"{CLOUD_KEY}:{CLOUD_SECRET}".encode()).decode()
+    info = _http_json(
+        f"https://api.cloudinary.com/v1_1/{CLOUD_NAME}/resources/{resource}/upload/{urllib.parse.quote(pid, safe='')}",
+        {"Authorization": f"Basic {token}"},
+    )
+    if not isinstance(info, dict) or "bytes" not in info:
+        raise ValidationError("Uploaded file could not be verified")
+    actual_bytes = clamp_int(info.get("bytes"), 0, 10**9, -1)
+    if actual_bytes < 1 or actual_bytes > BYTE_LIMITS[kind]:
+        raise ValidationError(f"{kind} size exceeds the {BYTE_LIMITS[kind] // MB} MB limit")
+    return actual_bytes
 
 
 def valid_media_item(item, kind, field):
@@ -178,22 +217,20 @@ def valid_media_item(item, kind, field):
     url = item.get("url")
     if not isinstance(url, str) or len(url) > 320 or not _media_url_re(kind).match(url):
         raise ValidationError(f"{field} must be an upload from this site")
-    size = clamp_int(item.get("bytes"), 0, 10**9, -1)
-    if size < 1 or size > BYTE_LIMITS[kind]:
-        raise ValidationError(f"{field} is larger than the {BYTE_LIMITS[kind] // MB} MB limit")
-    out = {"url": url, "bytes": size}
+    verified_size = _verify_cloudinary_asset(url, kind, item.get("bytes"))
+    out = {"url": url, "bytes": verified_size}
     if kind in ("photo", "bg", "custom_mag_page", "layout_ref"):
         out["w"] = clamp_int(item.get("w"), 1, 5000, 0) or None
         out["h"] = clamp_int(item.get("h"), 1, 5000, 0) or None
     if kind == "photo":
         shape = item.get("shape")
         out["shape"] = shape if shape in SHAPES else "polaroid"
-        out["scale"] = clamp_int(item.get("scale"), 60, 160, 100)
+        out["scale"] = clamp_int(item.get("scale"), 100, 180, 100)
         out["fx"] = clamp_int(item.get("fx"), 0, 100, 50)
         out["fy"] = clamp_int(item.get("fy"), 0, 100, 50)
         out["mx"] = clamp_int(item.get("mx"), 5, 95, 50)
         out["my"] = clamp_int(item.get("my"), 5, 95, 50)
-        out["mw"] = clamp_int(item.get("mw"), 12, 65, 28)
+        out["mw"] = clamp_int(item.get("mw"), 12, 65, 26)
     return out
 
 
@@ -282,17 +319,6 @@ def rx_pid(wish_id):
 
 def dump_doc(doc):
     return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
-
-
-def _http_json(url, headers=None):
-    req = urllib.request.Request(url, headers=headers or {})
-    try:
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        if exc.code == 404:
-            return None
-        raise
 
 
 def store_put(public_id, doc, *, overwrite):
@@ -424,7 +450,7 @@ def health():
 def sign_upload():
     if not cloudinary_ready():
         return error(503, "Uploads are not configured on this server")
-    if rate_limited("sign", 20, 600):
+    if rate_limited("sign", 30, 600):
         return error(429, "Too many requests, please wait a few minutes")
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
@@ -438,6 +464,8 @@ def sign_upload():
             doc, _ = fetch_wish(wish_id)
             if doc is None:
                 return error(404, "Surprise not found")
+            if store_get_latest(rx_pid(wish_id)) is not None:
+                return error(409, "Reaction has already been submitted")
             plan = ["reaction"]
         else:
             plan = (
@@ -459,7 +487,7 @@ def sign_upload():
 
 @app.post("/api/create")
 def create():
-    if rate_limited("create", 8, 600):
+    if rate_limited("create", 10, 600):
         return error(429, "Too many surprises created just now, please wait a few minutes")
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
@@ -488,10 +516,10 @@ def get_wish(wish_id):
     key = request.args.get("k", "")
     is_owner = bool(key) and hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), owner_hash)
     doc.pop("reaction", None)
-    if is_owner:
-        reaction = store_get_latest(rx_pid(wish_id))
-        if isinstance(reaction, dict):
-            doc["reaction"] = reaction
+    existing_rx = store_get_latest(rx_pid(wish_id))
+    doc["hasReaction"] = isinstance(existing_rx, dict) and bool(existing_rx.get("url"))
+    if is_owner and isinstance(existing_rx, dict):
+        doc["reaction"] = existing_rx
     resp = jsonify(id=wish_id, owner=is_owner, payload=doc)
     resp.headers["Cache-Control"] = "private, no-store"
     return resp
@@ -506,6 +534,11 @@ def add_reaction(wish_id):
     body = request.get_json(silent=True)
     if not isinstance(body, dict):
         return error(400, "Send a JSON object")
+    doc, _ = fetch_wish(wish_id)
+    if doc is None:
+        return error(404, "Surprise not found")
+    if store_get_latest(rx_pid(wish_id)) is not None:
+        return error(409, "Reaction has already been submitted")
     try:
         item = valid_media_item(body, "reaction", "reaction")
     except ValidationError as exc:
@@ -513,10 +546,15 @@ def add_reaction(wish_id):
     item["seconds"] = clamp_int(body.get("seconds"), 0, 40, 0)
     item["at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
-    doc, _ = fetch_wish(wish_id)
-    if doc is None:
-        return error(404, "Surprise not found")
-    store_put(rx_pid(wish_id), item, overwrite=True)
+    # Write-once enforcement using overwrite=False
+    try:
+        saved = store_put(rx_pid(wish_id), item, overwrite=False)
+    except urllib.error.HTTPError as exc:
+        if exc.code in (400, 409):
+            return error(409, "Reaction has already been submitted")
+        raise
+    if not saved:
+        return error(409, "Reaction has already been submitted")
     return jsonify(ok=True)
 
 
